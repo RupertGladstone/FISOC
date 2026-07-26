@@ -23,32 +23,27 @@ CONTAINS
     CALL ESMF_CplCompSetEntryPoint(FISOC_coupler, ESMF_METHOD_INITIALIZE, &
          userRoutine=FISOC_coupler_init_phase1, phase=1, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_CplCompSetEntryPoint(FISOC_coupler, ESMF_METHOD_INITIALIZE, &
          userRoutine=FISOC_coupler_init_phase2, phase=2, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL ESMF_CplCompSetEntryPoint(FISOC_coupler, ESMF_METHOD_RUN, &
          userRoutine=FISOC_coupler_run_phase1, phase=1, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL ESMF_CplCompSetEntryPoint(FISOC_coupler, ESMF_METHOD_RUN, &
          userRoutine=FISOC_coupler_run_phase2, phase=2, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL ESMF_CplCompSetEntryPoint(FISOC_coupler, ESMF_METHOD_FINALIZE, &
          userRoutine=FISOC_coupler_finalise, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     rc = ESMF_SUCCESS
  
@@ -83,69 +78,58 @@ CONTAINS
 
     CALL ESMF_cplCompGet(FISOC_coupler, vm=vm, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_cplCompGet(FISOC_coupler, config=FISOC_config, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL  FISOC_ConfigDerivedAttribute(FISOC_config, Regrid_method, label='ISM2OM_regrid:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL  FISOC_ConfigDerivedAttribute(FISOC_config, Extrap_method, label='ISM2OM_extrap:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Create the import bundle for the OM.  This will be populated with 
     ! the ISM fields, regridded onto the OM grid or mesh.  It will be added 
     ! to the OM import state.
     OM_ImpFB = ESMF_FieldBundleCreate(name="OM import fields", rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
 
     ! get field bundle to be regridded
     CALL ESMF_StateGet(ISM_ExpSt, "ISM export fields", ISM_ExpFB, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! get field bundle containing target grid/mesh
     CALL ESMF_StateGet(OM_ImpSt, "OM export fields", OM_ExpFB, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! use the first field from the field bundles to make a route handle
     CALL FISOC_makeRHfromFB(ISM_ExpFB,OM_ExpFB,        &
          Regrid_method,Extrap_method,verbose_coupling,ISM2OM_regridRouteHandle,vm,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! name the route handle to facilitate future extraction from state
     CALL ESMF_RouteHandleSet(ISM2OM_regridRouteHandle,name="ISM2OM_regridRouteHandle", rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! then add the route handle to the ISM exp state for future regridding
     ! operations
     CALL ESMF_StateAdd(ISM_ExpSt, (/ISM2OM_regridRouteHandle/), rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     msg = "Regrid route handle created and added to ISM export state "
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
@@ -167,29 +151,26 @@ CONTAINS
     msg="invalid CPP options for OM geom type"
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_WARNING, &
             line=__LINE__, file=__FILE__, rc=rc)          
-    CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    rc = ESMF_FAILURE
+    RETURN
 # endif
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! remove the OM export field bundle from OM export state 
     ! (we only put it there to set up the routehandle).
     CALL ESMF_StateRemove (OM_ImpSt, (/"OM export fields"/), rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! get a list of field names from the ISM export bundle
     CALL ESMF_FieldBundleGet(ISM_ExpFB, fieldCount=ISM_ExpFieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     ALLOCATE(fieldNameList(ISM_ExpFieldCount))
     CALL ESMF_FieldBundleGet(ISM_expFB, fieldNameList=fieldNameList, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! use the OM grid or mesh and the field names from the ISM export 
     ! field list to populate the OM import field bundle (fields are 
@@ -204,24 +185,22 @@ CONTAINS
     msg="invalid CPP options for OM geom type"
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)          
-    CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    rc = ESMF_FAILURE
+    RETURN
 # endif
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! regrid the ISM export fields onto the OM grid or mesh to give 
     ! suitable values to the new fields
     CALL FISOC_regridFB(ISM_expFB,OM_impFB,ISM2OM_regridRouteHandle,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
 
     CALL ESMF_StateAdd(OM_ImpSt, (/OM_ImpFB/), rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Also stash the raw (un-regridded) ISM export bundle itself into the OM
     ! import state. This costs nothing (ESMF_FieldBundle is a handle, so this
@@ -234,8 +213,7 @@ CONTAINS
     ! subglacial discharge) - see FISOC_coupler_regridMaskedField.
     CALL ESMF_StateAdd(OM_ImpSt, (/ISM_ExpFB/), rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     msg = "Regriding complete. Regridded fields stored in OM import state"
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
@@ -279,69 +257,58 @@ CONTAINS
 
     CALL ESMF_cplCompGet(FISOC_coupler, vm=vm, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_cplCompGet(FISOC_coupler, config=FISOC_config, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL  FISOC_ConfigDerivedAttribute(FISOC_config, Regrid_method, label='OM2ISM_regrid:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL  FISOC_ConfigDerivedAttribute(FISOC_config, Extrap_method, label='OM2ISM_extrap:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Create the import bundle for the ISM.  This will be populated with 
     ! the OM fields, regridded onto the ISM grid or mesh.  It will be added 
     ! to the ISM import state.
     ISM_ImpFB = ESMF_FieldBundleCreate(name="ISM import fields", rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
 
     ! get field bundle to be regridded
     CALL ESMF_StateGet(OM_ExpSt, "OM export fields", OM_ExpFB, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! get field bundle containing target grid/mesh
     CALL ESMF_StateGet(ISM_ImpSt, "ISM export fields", ISM_ExpFB, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! use the first field from the field bundles to make a route handle
     CALL FISOC_makeRHfromFB(OM_ExpFB,ISM_ExpFB,        &
          Regrid_method,Extrap_method,verbose_coupling,OM2ISM_regridRouteHandle,vm,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! name the route handle to facilitate future extraction from state
     CALL ESMF_RouteHandleSet(OM2ISM_regridRouteHandle,name="OM2ISM_regridRouteHandle", rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! then add the route handle to the OM exp state for future regridding
     ! operations
     CALL ESMF_StateAdd(OM_ExpSt, (/OM2ISM_regridRouteHandle/), rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     msg = "Regrid route handle created and added to OM export state "
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
@@ -363,29 +330,26 @@ CONTAINS
     msg="invalid CPP options for ISM geom type"
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_WARNING, &
          line=__LINE__, file=__FILE__, rc=rc)          
-    CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    rc = ESMF_FAILURE
+    RETURN
 # endif
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! remove the ISM export field bundle from ISM export state 
     ! (we only put it there to set up the routehandle).
     CALL ESMF_StateRemove (ISM_ImpSt, (/"ISM export fields"/), rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! get a list of field names from the OM export bundle
     CALL ESMF_FieldBundleGet(OM_ExpFB, fieldCount=OM_ExpFieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     ALLOCATE(fieldNameList(OM_ExpFieldCount))
     CALL ESMF_FieldBundleGet(OM_expFB, fieldNameList=fieldNameList, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! use the ISM grid or mesh and the field names from the OM export 
     ! field list to populate the ISM import field bundle (fields are 
@@ -400,24 +364,22 @@ CONTAINS
     msg="invalid CPP options for ISM geom type"
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
          line=__LINE__, file=__FILE__, rc=rc)          
-    CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    rc = ESMF_FAILURE
+    RETURN
 # endif
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! regrid the OM export fields onto the ISM grid or mesh to give 
     ! suitable values to the new fields
     CALL FISOC_regridFB(OM_expFB,ISM_impFB,OM2ISM_regridRouteHandle,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
 
     CALL ESMF_StateAdd(ISM_ImpSt, (/ISM_ImpFB/), rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     msg = "Regriding complete. Regridded fields stored in ISM import state"
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
@@ -459,38 +421,32 @@ CONTAINS
 
     CALL ESMF_cplCompGet(FISOC_coupler, config=FISOC_config, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Extract OM2ISM regrid routehandle for regridding...
     CALL ESMF_StateGet(OM_ExpSt, "OM2ISM_regridRouteHandle", OM2ISM_regridRouteHandle, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Extract OM field bundle for regridding...
     CALL ESMF_StateGet(OM_ExpSt, "OM export fields", OM_ExpFB, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ...how many fields?...
     CALL ESMF_FieldBundleGet(OM_ExpFB, fieldCount=OM_ExpFieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ... get list of fields from bundle.
     ALLOCATE(OM_ExpFieldList(OM_ExpFieldCount))
     CALL ESMF_FieldBundleGet(OM_ExpFB, fieldCount=OM_ExpFieldCount, fieldList=OM_ExpFieldList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF (verbose_coupling) THEN
        msg = "coupler extracted OM fields from OM export state"
@@ -502,41 +458,37 @@ CONTAINS
        msg = "OM field list less than length 1"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     ! Extract ISM field bundle for regridding...
     CALL ESMF_StateGet(ISM_ImpSt, "ISM import fields", ISM_ImpFB, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ...how many fields?...
     CALL ESMF_FieldBundleGet(ISM_ImpFB, fieldCount=ISM_ImpFieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ... get list of fields from bundle.
     ALLOCATE(ISM_ImpFieldList(ISM_ImpFieldCount))
     CALL ESMF_FieldBundleGet(ISM_ImpFB, fieldList=ISM_ImpFieldList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     loop_over_fields: DO ii = 1,OM_ExpFieldCount 
 
        CALL ESMF_FieldGet(OM_ExpFieldList(ii), name=fieldName, typekind=fieldTypeKind, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        CALL ESMF_FieldRegrid(OM_ExpFieldList(ii),ISM_ImpFieldList(ii), &
             routehandle=OM2ISM_regridRouteHandle, zeroregion= ESMF_REGION_TOTAL, &
             checkflag=.TRUE.,rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        
        IF (verbose_coupling) THEN
           msg = "Regridded field "//fieldName
@@ -585,38 +537,32 @@ CONTAINS
 
     CALL ESMF_cplCompGet(FISOC_coupler, config=FISOC_config, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Extract ISM2OM regrid routehandle for regridding...
     CALL ESMF_StateGet(ISM_ExpSt, "ISM2OM_regridRouteHandle", ISM2OM_regridRouteHandle, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Extract ISM field bundle for regridding...
     CALL ESMF_StateGet(ISM_ExpSt, "ISM export fields", ISM_ExpFB, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ...how many fields?...
     CALL ESMF_FieldBundleGet(ISM_ExpFB, fieldCount=ISM_ExpFieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ... get list of fields from bundle.
     ALLOCATE(ISM_ExpFieldList(ISM_ExpFieldCount))
     CALL ESMF_FieldBundleGet(ISM_ExpFB, fieldCount=ISM_ExpFieldCount, fieldList=ISM_ExpFieldList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF (verbose_coupling) THEN
        msg = "coupler extracted ISM fields from ISM export state"
@@ -628,34 +574,31 @@ CONTAINS
        msg = "ISM field list less than length 1"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     ! Extract OM field bundle for regridding...
     CALL ESMF_StateGet(OM_ImpSt, "OM import fields", OM_ImpFB, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ...how many fields?...
     CALL ESMF_FieldBundleGet(OM_ImpFB, fieldCount=OM_ImpFieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ... get list of fields from bundle.
     ALLOCATE(OM_ImpFieldList(OM_ImpFieldCount))
     CALL ESMF_FieldBundleGet(OM_ImpFB, fieldList=OM_ImpFieldList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     loop_over_fields: DO ii = 1,ISM_ExpFieldCount 
 
        CALL ESMF_FieldGet(ISM_ExpFieldList(ii), name=fieldName, typekind=fieldTypeKind, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        SELECT CASE (fieldName)
 
@@ -675,8 +618,7 @@ CONTAINS
                routehandle=ISM2OM_regridRouteHandle, zeroregion= ESMF_REGION_TOTAL, &
                checkflag=.TRUE.,rc=rc)
           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END SELECT
           
        IF (verbose_coupling) THEN
@@ -725,22 +667,19 @@ CONTAINS
          dstMaskValues=(/dstMaskValue/),                               &
          routehandle=maskedRouteHandle, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_FieldRegrid(srcField, dstField,                          &
          routehandle=maskedRouteHandle, zeroregion=ESMF_REGION_TOTAL,  &
          checkflag=.TRUE., rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! destroy routehandle (need a new one next time anyway, since the mask may
     ! have changed)
     CALL ESMF_FieldRegridRelease(maskedRouteHandle, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     rc = ESMF_SUCCESS
 

@@ -32,21 +32,18 @@ CONTAINS
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
 
     ! extract a list of required ocean variables from the configuration object
     label = 'FISOC_OM_ReqVars:' ! the FISOC names for the vars
     CALL FISOC_getListFromConfig(FISOC_config, label, FISOC_OM_ReqVarList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "OM dummy wrapper.  Init phase 1 method."
@@ -65,13 +62,11 @@ CONTAINS
 
     CALL dummyCreateGrid(OM_dummyGrid,rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL FISOC_populateFieldBundle(FISOC_OM_ReqVarList,OM_ExpFB,OM_dummyGrid,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
   END SUBROUTINE FISOC_OM_Wrapper_Init_Phase1
   
@@ -98,13 +93,11 @@ CONTAINS
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "OM dummy wrapper.  Init phase 2 method."
@@ -148,13 +141,11 @@ CONTAINS
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc_local)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc_local)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "OM dummy wrapper.  Run method."
@@ -224,13 +215,11 @@ CONTAINS
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "OM dummy wrapper.  Finalise method."

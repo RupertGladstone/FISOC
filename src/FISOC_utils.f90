@@ -335,15 +335,13 @@ CONTAINS
     
     IF (FISOC_ConfigStringListContains(FISOC_config,FieldName,ListNameReq,rc)) THEN
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN    
        FISOC_IsDerived_Real = .FALSE.
        rc = ESMF_success
        
     ELSE IF (FISOC_ConfigStringListContains(FISOC_config,FieldName,ListNameDer,rc)) THEN
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN    
        FISOC_IsDerived_Real = .TRUE.
        rc = ESMF_success
 
@@ -351,7 +349,8 @@ CONTAINS
        msg= "FATAL: FieldName "//FieldName//" not found in ISM_reqVars or ISM_derVars."
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
 
     END IF
 
@@ -379,8 +378,7 @@ CONTAINS
     DO nn = 1,FieldCount
       CALL ESMF_FieldGet(fieldList(nn), name=FieldName_nn, rc=rc)
       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-           line=__LINE__, file=__FILE__)) &
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       IF (FieldName.EQ.FieldName_nn) THEN
         FISOC_FieldListGetField = FieldList(nn)
         rc = ESMF_SUCCESS
@@ -411,14 +409,13 @@ CONTAINS
     label = 'ISM2OM_vars:'
     CALL FISOC_getStringListFromConfig(FISOC_config, label, ISM2OM_Vars,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) THEN
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) THEN
+       RETURN
     END IF
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, OM_cavityUpdate, label='OM_cavityUpdate:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     count = 0
     DO ii=1,SIZE(ISM2OM_Vars)
@@ -455,14 +452,16 @@ CONTAINS
        msg = 'only 1 ISM cavity variable should be passed to the OM'
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     IF (cavityUpdateMismatch) THEN
        msg = 'Cavity update mismatch (check ISM2OM vars) for OM_cavityUpdate: '//OM_cavityUpdate
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     rc = ESMF_SUCCESS
@@ -484,13 +483,11 @@ CONTAINS
 
     CALL ESMF_StateGet(srcState, FBname, fb, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN    
 
     CALL ESMF_StateAdd(destState, (/fb/), rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN    
     
     rc = ESMF_SUCCESS
 
@@ -522,14 +519,13 @@ CONTAINS
        FISOC_ISM2OM = .TRUE. ! pass all vars if list is not present 
        RETURN
     ELSE IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) THEN
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) THEN
+       RETURN
     END IF
 
     FISOC_ISM2OM = FISOC_listContains(fieldName,ISM2OM_Vars,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     rc = ESMF_SUCCESS
 
@@ -564,14 +560,13 @@ CONTAINS
        FISOC_OM2ISM = .TRUE. ! pass all vars if list is not present 
        RETURN
     ELSE IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) THEN
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) THEN
+       RETURN
     END IF
 
     FISOC_OM2ISM = FISOC_listContains(fieldName,OM2ISM_Vars,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     rc = ESMF_SUCCESS
 
@@ -593,13 +588,11 @@ CONTAINS
 
     CALL FISOC_getStringListFromConfig(FISOC_config, listName, stringList, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     FISOC_ConfigStringListContains = FISOC_listContains(itemName,stringList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF (ALLOCATED(stringList)) DEALLOCATE(stringList)
 
@@ -657,8 +650,7 @@ CONTAINS
     ! is defined on.
     CALL ESMF_VMGet(vm, mpiCommunicator=mpic, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     ! Duplicate the MPI communicator not to interfere with ESMF communications.
     ! The duplicate MPI communicator can be used in any MPI call in the user
     ! code. 
@@ -670,7 +662,8 @@ CONTAINS
        msg = "ERROR: Failed call to MPI_Comm_dup"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 #else
     mpic_dup = FISOC_mpic_missing
@@ -702,8 +695,7 @@ CONTAINS
     
     CALL ESMF_ClockDestroy(FISOC_clock, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
   END SUBROUTINE FISOC_destroyClocks
 
@@ -729,35 +721,30 @@ CONTAINS
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, dt_ratio, label='dt_ratio:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL ESMF_ConfigGetAttribute(FISOC_config, OM_dt_sec, label='OM_dt_sec:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL FISOC_ConfigDerivedAttribute(FISOC_config, ISM_dt_sec, 'ISM_dt_sec',rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL ESMF_ConfigGetAttribute(FISOC_config, start_month, label='start_month:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL ESMF_ConfigGetAttribute(FISOC_config, start_year, label='start_year:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL ESMF_ConfigGetAttribute(FISOC_config, runLength_ISM_steps, label='runLength_ISM_steps:', rc=rc)
     IF (rc.EQ.ESMF_RC_NOT_FOUND) THEN
        gotRunLength = .FALSE.
     ELSE IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
          line=__LINE__, file=__FILE__, rcToReturn=rc)) THEN
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       RETURN
     ELSE
        gotRunLength = .TRUE.
     END IF
@@ -765,47 +752,41 @@ CONTAINS
     IF (.NOT.gotRunLength) THEN
        CALL ESMF_ConfigGetAttribute(FISOC_config, end_month, label='end_month:', rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        CALL ESMF_ConfigGetAttribute(FISOC_config, end_year, label='end_year:', rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     END IF
 
     CALL FISOC_ConfigDerivedAttribute(FISOC_config, OM_outputInterval, label='OM_outputInterval', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     IF (MOD(dt_ratio,OM_outputInterval).NE.0) THEN
        msg = "ERROR: dt_ratio/OM_outputInterval is required to be integer"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
     
     CALL ESMF_TimeIntervalSet(OM_dt, s_i8=OM_dt_sec, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL ESMF_TimeIntervalSet(ISM_dt, s_i8=ISM_dt_sec, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL ESMF_TimeSet(startTime, yy=start_year, mm=start_month, dd=1, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     IF (gotRunLength) THEN
        runLength_secs = runLength_ISM_steps * ISM_dt_sec
        CALL ESMF_TimeIntervalSet(runLength_timeInterval, s_i8=runLength_secs, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        endTime = startTime + runLength_timeInterval
        msg = "used runLength_ISM_steps to set the end time"  
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
@@ -813,45 +794,38 @@ CONTAINS
     ELSE
        CALL ESMF_TimeSet(endTime, yy=end_year, mm=end_month, dd=1, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     END IF
 
     FISOC_clock = ESMF_ClockCreate(OM_dt, startTime, stopTime=endTime, &
          name="FISOC main clock", rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     alarm_OM = ESMF_AlarmCreate(clock=FISOC_clock, name="alarm_OM", &
          ringTime=startTime, ringInterval=OM_dt, sticky=.FALSE., rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     alarm_OM_output = ESMF_AlarmCreate(clock=FISOC_clock, name="alarm_OM_output", &
          ringTime=(startTime+(OM_dt*(OM_outputInterval-1))), ringInterval=OM_dt*OM_outputInterval, sticky=.FALSE., rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     alarm_ISM = ESMF_AlarmCreate(clock=FISOC_clock, name="alarm_ISM", &
          ringTime=((startTime+ISM_dt)-OM_dt), ringInterval=ISM_dt, sticky=.FALSE., rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     alarm_ISM_exportAvailable = ESMF_AlarmCreate(clock=FISOC_clock, &
          name="alarm_ISM_exportAvailable", &
          ringTime=(startTime+ISM_dt), ringInterval=ISM_dt, sticky=.FALSE.,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL ESMF_ClockGet(FISOC_clock, currTime=FISOC_time, startTime=FISOC_startTime, stopTime=FISOC_endTime, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        
     msg = "created and initialised clocks and alarms"  
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
@@ -882,22 +856,19 @@ CONTAINS
     ! How many fields in bundle?
     CALL ESMF_FieldBundleGet(fieldBundle, fieldCount=fieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ... get list of fields from bundle.
     ALLOCATE(fieldList(fieldCount))
     CALL ESMF_FieldBundleGet(fieldBundle, fieldList=fieldList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! loop over fields, setting all values to zero
     DO ii=1,fieldCount
       CALL ESMF_FieldGet(field=fieldList(ii), farrayPtr=field_ptr, rc=rc)
       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-           line=__LINE__, file=__FILE__)) &
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       
       field_ptr = 0.0
       
@@ -933,70 +904,65 @@ CONTAINS
     ! How many fields in bundle?
     CALL ESMF_FieldBundleGet(FBcumulator, fieldCount=fieldCountCum, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ... get list of fields from bundle.
     ALLOCATE(fieldListCum(fieldCountCum))
     CALL ESMF_FieldBundleGet(FBcumulator, fieldList=fieldListCum, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! How many fields in bundle?
     CALL ESMF_FieldBundleGet(fieldBundle, fieldCount=fieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ... get list of fields from bundle.
     ALLOCATE(fieldList(fieldCount))
     CALL ESMF_FieldBundleGet(fieldBundle, fieldList=fieldList, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF (fieldCountCum .NE. fieldCount) THEN
        msg = 'ERROR: fieldBundle and cumulator fieldBundle contain different number of fields '
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     DO ii=1,fieldCount
 
        CALL ESMF_FieldGet(fieldList(ii), name=fieldName, typekind=fieldTypeKind, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        CALL ESMF_FieldGet(fieldListCum(ii), name=fieldNameCum, typekind=fieldTypeKind, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        IF (TRIM(fieldNameCum) .NE. TRIM(fieldName)//"_cum") THEN
           msg = 'ERROR: cumulator field name does not match field name '
           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
                line=__LINE__, file=__FILE__, rc=rc)
-          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          rc = ESMF_FAILURE
+          RETURN
        END IF
     
        CALL ESMF_FieldGet(field=fieldList(ii), localDe=0, farrayPtr=field_ptr, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        CALL ESMF_FieldGet(field=fieldListCum(ii), localDe=0, farrayPtr=fieldCum_ptr, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        IF (SIZE(field_ptr).NE.SIZE(fieldCum_ptr)) THEN
           msg = 'ERROR: cumulator field array pointer dims do not match '
           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
                line=__LINE__, file=__FILE__, rc=rc)
-          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          rc = ESMF_FAILURE
+          RETURN
        END IF
     
        fieldCum_ptr = fieldCum_ptr + field_ptr
@@ -1038,76 +1004,70 @@ CONTAINS
     ! get number of cumulator steps: ts_ratio / OM_outputInterval
     CALL FISOC_ConfigDerivedAttribute(FISOC_config, OM_cum_steps, 'OM_cum_steps', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! How many fields in bundle?
     CALL ESMF_FieldBundleGet(FBcumulator, fieldCount=fieldCountCum, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ... get list of fields from bundle.
     ALLOCATE(fieldListCum(fieldCountCum))
     CALL ESMF_FieldBundleGet(FBcumulator, fieldList=fieldListCum, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! How many fields in bundle?
     CALL ESMF_FieldBundleGet(fieldBundle, fieldCount=fieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ... get list of fields from bundle.
     ALLOCATE(fieldList(fieldCount))
     CALL ESMF_FieldBundleGet(fieldBundle, fieldList=fieldList, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF (fieldCountCum .NE. fieldCount) THEN
        msg = 'ERROR: fieldBundle and cumulator fieldBundle contain different number of fields '
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     DO ii=1,fieldCount
 
        CALL ESMF_FieldGet(fieldList(ii), name=fieldName, typekind=fieldTypeKind, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        CALL ESMF_FieldGet(fieldListCum(ii), name=fieldNameCum, typekind=fieldTypeKind, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        IF (TRIM(fieldNameCum) .NE. TRIM(fieldName)//"_cum") THEN
           msg = 'ERROR: cumulator field name does not match field name '
           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
                line=__LINE__, file=__FILE__, rc=rc)
-          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          rc = ESMF_FAILURE
+          RETURN
        END IF
     
        CALL ESMF_FieldGet(field=fieldList(ii), localDe=0, farrayPtr=field_ptr, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        CALL ESMF_FieldGet(field=fieldListCum(ii), localDe=0, farrayPtr=fieldCum_ptr, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        IF (SIZE(field_ptr).NE.SIZE(fieldCum_ptr)) THEN
           msg = 'ERROR: cumulator field array pointer dims do not match '
           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
                line=__LINE__, file=__FILE__, rc=rc)
-          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          rc = ESMF_FAILURE
+          RETURN
        END IF
     
        field_ptr = fieldCum_ptr / OM_cum_steps
@@ -1116,8 +1076,7 @@ CONTAINS
 
     CALL FISOC_zeroBundle(FBcumulator,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     rc = ESMF_SUCCESS
 
@@ -1151,15 +1110,13 @@ CONTAINS
     ! How many fields in bundle?
     CALL ESMF_FieldBundleGet(fieldBundle, fieldCount=fieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ... get list of fields from bundle.
     ALLOCATE(fieldList(fieldCount))
     CALL ESMF_FieldBundleGet(fieldBundle, fieldList=fieldList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! loop over fields, creating a cumulator for each to add to the cumulator field bundle
     ! (cumulator is just another field in which we will sum the field over time)
@@ -1168,45 +1125,40 @@ CONTAINS
 
        CALL ESMF_FieldGet(fieldList(ii), name=fieldName, typekind=fieldTypeKind, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        fieldNameCum = TRIM(fieldName)//"_cum"
 
 # if defined(FISOC_OM_GRID)
        CALL ESMF_FieldGet(fieldList(ii), grid=grid, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        
        fieldListCum(ii) = ESMF_FieldCreate(grid, typekind=fieldTypeKind, name=fieldNameCum, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
 # elif defined(FISOC_OM_MESH)
        CALL ESMF_FieldGet(fieldList(ii), mesh=mesh, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        
        fieldListCum(ii) = ESMF_FieldCreate(mesh, typekind=fieldTypeKind, name=fieldNameCum, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 # else
        msg = "ERROR: FISOC does not recognise OM geom type."
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
 # endif
 
     END DO
 
     CALL ESMF_FieldBundleAdd(FBcumulator, fieldListCum, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     rc = ESMF_SUCCESS
 
@@ -1237,19 +1189,16 @@ CONTAINS
              line=__LINE__, file=__FILE__)
       ELSE
         IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-             line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+             line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       END IF
 
     CASE('ISM_dt_sec')
       CALL ESMF_ConfigGetAttribute(FISOC_config, dt_ratio, label='dt_ratio:', rc=rc)
       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-           line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       CALL ESMF_ConfigGetAttribute(FISOC_config, OM_dt_sec, label='OM_dt_sec:', rc=rc)
       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-           line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       derivedAttribute = OM_dt_sec * dt_ratio
 
     CASE('OM_outputInterval')
@@ -1261,8 +1210,7 @@ CONTAINS
              line=__LINE__, file=__FILE__)
       ELSE
         IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-             line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+             line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       END IF
 
     CASE('EntriesPerFile')
@@ -1274,44 +1222,39 @@ CONTAINS
              line=__LINE__, file=__FILE__)
       ELSE
         IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-             line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+             line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       END IF
 
     CASE('OM_cum_steps')
        CALL ESMF_ConfigGetAttribute(FISOC_config, dt_ratio, label='dt_ratio:', rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        CALL FISOC_ConfigDerivedAttribute(FISOC_config, OM_outputInterval, label='OM_outputInterval', rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        derivedAttribute = dt_ratio / OM_outputInterval
        
     CASE('OM_dt_sec','OM_dt_sec:') ! OM run interval (this is "derived" when using accelerated forcing).
       CALL ESMF_ConfigGetAttribute(FISOC_config, derivedAttribute, label='OM_dt_sec:', rc=rc)
       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-           line=__LINE__, file=__FILE__)) &
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       
       CALL FISOC_ConfigDerivedAttribute(FISOC_config, APPLY_OM_AFF, 'APPLY_OM_AFF:',rc=rc) 
       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-           line=__LINE__, file=__FILE__)) &
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       
       IF (APPLY_OM_AFF) THEN
         CALL ESMF_ConfigGetAttribute(FISOC_config, OM_AFF, label='OM_AFF:', rc=rc)
         IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-             line=__LINE__, file=__FILE__)) &
-             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+             line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
         IF ( MOD(derivedAttribute,OM_AFF) .EQ. 0) THEN
           derivedAttribute = derivedAttribute / OM_AFF
         ELSE
           msg = "OM_dt_sec must be divisible by OM_AFF"
           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
                line=__LINE__, file=__FILE__, rc=rc)
-          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          rc = ESMF_FAILURE
+          RETURN
         END IF
       END IF
       
@@ -1319,7 +1262,8 @@ CONTAINS
       msg = 'ERROR: unrecognised derived config attribute label '//label
       CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
            line=__LINE__, file=__FILE__, rc=rc)
-      CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+      rc = ESMF_FAILURE
+      RETURN
     END SELECT
     
     rc = ESMF_SUCCESS
@@ -1351,19 +1295,16 @@ CONTAINS
              line=__LINE__, file=__FILE__)
       ELSE
         IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-             line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+             line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       END IF
 
     CASE('ISM_dt_sec')
       CALL ESMF_ConfigGetAttribute(FISOC_config, dt_ratio, label='dt_ratio:', rc=rc)
       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-           line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       CALL ESMF_ConfigGetAttribute(FISOC_config, OM_dt_sec, label='OM_dt_sec:', rc=rc)
       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-           line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       derivedAttribute = OM_dt_sec * dt_ratio
 
     CASE('OM_outputInterval')
@@ -1375,8 +1316,7 @@ CONTAINS
              line=__LINE__, file=__FILE__)
       ELSE
         IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-             line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+             line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       END IF
 
     CASE('EntriesPerFile')
@@ -1388,44 +1328,39 @@ CONTAINS
              line=__LINE__, file=__FILE__)
       ELSE
         IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-             line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+             line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       END IF
 
     CASE('OM_cum_steps')
        CALL ESMF_ConfigGetAttribute(FISOC_config, dt_ratio, label='dt_ratio:', rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        CALL FISOC_ConfigDerivedAttribute(FISOC_config, OM_outputInterval, label='OM_outputInterval', rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        derivedAttribute = dt_ratio / OM_outputInterval
        
     CASE('OM_dt_sec','OM_dt_sec:') ! OM run interval (this is "derived" when using accelerated forcing).
       CALL ESMF_ConfigGetAttribute(FISOC_config, derivedAttribute, label='OM_dt_sec:', rc=rc)
       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-           line=__LINE__, file=__FILE__)) &
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       
       CALL FISOC_ConfigDerivedAttribute(FISOC_config, APPLY_OM_AFF, 'APPLY_OM_AFF:',rc=rc) 
       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-           line=__LINE__, file=__FILE__)) &
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       
       IF (APPLY_OM_AFF) THEN
         CALL ESMF_ConfigGetAttribute(FISOC_config, OM_AFF, label='OM_AFF:', rc=rc)
         IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-             line=__LINE__, file=__FILE__)) &
-             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+             line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
         IF ( MOD(derivedAttribute,OM_AFF) .EQ. 0) THEN
           derivedAttribute = derivedAttribute / OM_AFF
         ELSE
           msg = "OM_dt_sec must be divisible by OM_AFF"
           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
                line=__LINE__, file=__FILE__, rc=rc)
-          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          rc = ESMF_FAILURE
+          RETURN
         END IF
       END IF
       
@@ -1433,7 +1368,8 @@ CONTAINS
       msg = 'ERROR: unrecognised derived config attribute label '//label
       CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
            line=__LINE__, file=__FILE__, rc=rc)
-      CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+      rc = ESMF_FAILURE
+      RETURN
     END SELECT
     
     rc = ESMF_SUCCESS
@@ -1463,8 +1399,7 @@ CONTAINS
              line=__LINE__, file=__FILE__)
       ELSE
         IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-             line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+             line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       END IF
       
     CASE('OM_CavCorr','OM_CavCorr:') ! cavity drift corrrection factor
@@ -1476,15 +1411,15 @@ CONTAINS
              line=__LINE__, file=__FILE__)
       ELSE
         IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-             line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+             line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
       END IF
       
     CASE DEFAULT
       msg = 'ERROR: unrecognised derived config real attribute label '//label
       CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
            line=__LINE__, file=__FILE__, rc=rc)
-      CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+      rc = ESMF_FAILURE
+      RETURN
       
     END SELECT
     
@@ -1517,8 +1452,7 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
     CASE('OM2ISM_regrid:')
@@ -1530,8 +1464,7 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
     CASE('Regrid_method')
@@ -1543,15 +1476,15 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
     CASE DEFAULT
        msg = 'ERROR: unrecognised derived config attribute label: '//label
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
 
     END SELECT
     
@@ -1572,7 +1505,8 @@ CONTAINS
        msg = 'ERROR: regrid method NYI in FISOC: '//regridMethodChar
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)          
+       rc = ESMF_FAILURE
+       RETURN
     END SELECT
     
     rc = ESMF_SUCCESS
@@ -1604,8 +1538,7 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
     CASE('OM2ISM_extrap:')
@@ -1617,15 +1550,15 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
     CASE DEFAULT
        msg = 'ERROR: unrecognised derived config attribute label: '//label
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
 
     END SELECT
 
@@ -1643,7 +1576,8 @@ CONTAINS
       msg = 'ERROR: extrap method NYI in FISOC: '//extrapMethodChar
       CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
            line=__LINE__, file=__FILE__, rc=rc)
-      CALL ESMF_Finalize(endflag=ESMF_END_ABORT)          
+      rc = ESMF_FAILURE
+      RETURN
     END SELECT
     
     rc = ESMF_SUCCESS
@@ -1678,8 +1612,7 @@ CONTAINS
              line=__LINE__, file=__FILE__)
       ELSE
         IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-             line=__LINE__, file=__FILE__)) &
-             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+             line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
         IF ( realAttribute.GT.0.0) THEN
           IF ( realAttribute.EQ.1.0 ) THEN
             derivedAttribute = .FALSE.
@@ -1693,7 +1626,8 @@ CONTAINS
           msg = "ERROR: OM_AFF must be positive or omitted"
           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
                line=__LINE__, file=__FILE__)
-          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          rc = ESMF_FAILURE
+          RETURN
         END IF
       END IF
       
@@ -1706,8 +1640,8 @@ CONTAINS
              line=__LINE__, file=__FILE__, rc=rc)          
         derivedAttribute = .FALSE.
       ELSE IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-           line=__LINE__, file=__FILE__)) THEN
-        CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           line=__LINE__, file=__FILE__, rcToReturn=rc)) THEN
+        RETURN
       ELSE IF (length.EQ.0) THEN
         msg = "WET2DRY_vars has zero length, setting WET2DRY to false."
         CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_WARNING, &
@@ -1726,8 +1660,7 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
     CASE('profiling','profiling:')
@@ -1739,8 +1672,7 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
     CASE('OM_initCavityFromISM','OM_initCavityFromISM:')
@@ -1752,8 +1684,7 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
     CASE('OM_initFrontFromISM','OM_initFrontFromISM:')
@@ -1765,8 +1696,7 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
        
     CASE('ISM2OM_init_vars','ISM2OM_init_vars:')
@@ -1778,8 +1708,7 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
     CASE('ISM_maskOMvars','ISM_maskOMvars:')
@@ -1791,8 +1720,7 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
     CASE('ISM_UseOMGrid','ISM_UseOMGrid:')
@@ -1804,8 +1732,7 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
     CASE('OM_UseISMGrid','OM_UseISMGrid:')
@@ -1817,15 +1744,15 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc_local, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
     CASE DEFAULT
        msg = 'ERROR: unrecognised derived config attribute label: '//label
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
 
     END SELECT
     
@@ -1857,8 +1784,7 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
     CASE("FileStyle")
@@ -1870,8 +1796,7 @@ CONTAINS
                line=__LINE__, file=__FILE__)
        ELSE
           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        END IF
 
        
@@ -1879,8 +1804,7 @@ CONTAINS
        CALL ESMF_ConfigGetAttribute(FISOC_config, OM_cavityUpdate, label='OM_cavityUpdate:', rc=rc)
 print*,'catch error and set default if missing att'
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__, rcToReturn=rc)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 !          derivedAttribute = 'draft'
        SELECT CASE(OM_cavityUpdate)
        CASE('RecentIce','Linterp')
@@ -1894,7 +1818,8 @@ print*,'catch error and set default if missing att'
        msg = 'ERROR: unrecognised derived config attribute label '
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END SELECT
     
     rc = ESMF_SUCCESS
@@ -1920,17 +1845,16 @@ print*,'catch error and set default if missing att'
     CASE('OM_ReqVars_stagger:')
        CALL FISOC_getStringListFromConfig(FISOC_config, label, attribute_stringList,rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        CALL FISOC_OM_staggerCodes(derivedAttribute,attribute_stringList,rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     CASE DEFAULT
        msg = 'ERROR: unrecognised derived config attribute label '
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END SELECT
     
     rc = ESMF_SUCCESS
@@ -1955,7 +1879,8 @@ print*,'catch error and set default if missing att'
        msg = 'ERROR: stagger lists must be same length'
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
        
     DO ii = 1,size(staggerLoc)
@@ -1972,7 +1897,8 @@ print*,'catch error and set default if missing att'
           msg = 'ERROR: unrecognised staggerLoc string '
           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
                line=__LINE__, file=__FILE__, rc=rc)
-          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          rc = ESMF_FAILURE
+          RETURN
        END SELECT
     END DO
 
@@ -2017,20 +1943,21 @@ print*,'catch error and set default if missing att'
        msg = "Expecting neither or both of TUW and TLW"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
     
     IF (PRESENT(RouteHandle).AND.(.NOT.PRESENT(TUW))) THEN 
        msg = "Expecting TUW and TLW if computing halo route handle"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
     
     CALL ESMF_GridGet(grid, localDECount=localDECount, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     DO ii=1,SIZE(fieldNames)
        IF (PRESENT(fieldStagger).AND.PRESENT(TUW)) THEN
@@ -2040,8 +1967,7 @@ print*,'catch error and set default if missing att'
                staggerloc=fieldStagger(ii),                              &
                rc=rc)
           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        ELSEIF (PRESENT(fieldStagger)) THEN
           field = ESMF_FieldCreate(grid, typekind=ESMF_TYPEKIND_R8,      &
@@ -2049,8 +1975,7 @@ print*,'catch error and set default if missing att'
                staggerloc=fieldStagger(ii),                              &
                rc=rc)
           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        ELSEIF (PRESENT(TUW)) THEN
           field = ESMF_FieldCreate(grid, typekind=ESMF_TYPEKIND_R8,      &
@@ -2059,16 +1984,14 @@ print*,'catch error and set default if missing att'
                indexflag=ESMF_INDEX_GLOBAL,             &
                rc=rc)
           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        ELSE 
           field = ESMF_FieldCreate(grid, typekind=ESMF_TYPEKIND_R8,      &
                name=TRIM(fieldNames(ii)),                                &
                rc=rc)
           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        END IF
 
@@ -2079,15 +2002,13 @@ print*,'catch error and set default if missing att'
 
        CALL ESMF_FieldGet(field=field, localDe=0, farrayPtr=field_ptr, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        field_ptr      = initial_value
        NULLIFY(field_ptr)
 
        CALL ESMF_FieldBundleAdd(fieldBundle, (/field/), rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     END DO
 
@@ -2126,28 +2047,24 @@ print*,'catch error and set default if missing att'
     DO ii=1,SIZE(fieldNames)
        field = ESMF_FieldCreate(mesh, typekind=ESMF_TYPEKIND_R8, name=TRIM(fieldNames(ii)), rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        ! If the mesh (and hence field) don't exist on the current PET, the
        ! localDeCount will be zero.
        CALL ESMF_FieldGet(field=field, localDeCount=localDeCount, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        IF (localDeCount.NE.0) THEN
           CALL ESMF_FieldGet(field=field, localDe=0, farrayPtr=field_ptr, rc=rc)
           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
           field_ptr = initial_value
        END IF
 
        CALL ESMF_FieldBundleAdd(fieldBundle, (/field/), rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     END DO
 
     NULLIFY(field_ptr)
@@ -2185,8 +2102,7 @@ print*,'catch error and set default if missing att'
        CALL ESMF_ConfigGetAttribute(config, dummyString,rc=rc)
        IF  (rc.EQ.ESMF_RC_NOT_FOUND) EXIT
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        ! A label whose remaining value is entirely a comment (e.g. "label:  #foo bar")
        ! is not reported as ESMF_RC_NOT_FOUND -- ESMF returns success with an empty
        ! string instead. Treat that as end-of-list, otherwise every blank/commented-out
@@ -2196,8 +2112,7 @@ print*,'catch error and set default if missing att'
     END DO
     CALL ESMF_ConfigFindLabel(config, TRIM(label),rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! retrieve list items
     ALLOCATE(stringList(listCount))
@@ -2205,8 +2120,7 @@ print*,'catch error and set default if missing att'
        CALL ESMF_ConfigGetAttribute(config, stringList(ii),rc=rc) 
        IF  (rc.EQ.ESMF_RC_NOT_FOUND) EXIT
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     END DO
 
     IF (PRESENT(returnCount)) THEN
@@ -2245,8 +2159,7 @@ print*,'catch error and set default if missing att'
        CALL ESMF_ConfigGetAttribute(config, dummyInteger,rc=rc)
        IF  (rc.EQ.ESMF_RC_NOT_FOUND) EXIT
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        IF (LEN_TRIM(ADJUSTL(dummyInteger)).EQ.0) EXIT
        listCount = listCount + 1
     END DO
@@ -2256,16 +2169,14 @@ print*,'catch error and set default if missing att'
     ! go back to the start of the list
     CALL ESMF_ConfigFindLabel(config, TRIM(label),rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! retrieve list items
     DO ii = 1,listCount
        CALL ESMF_ConfigGetAttribute(config, IntegerList(ii),rc=rc) 
        IF  (rc.EQ.ESMF_RC_NOT_FOUND) EXIT
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     END DO
 
     rc = ESMF_SUCCESS
@@ -2299,8 +2210,7 @@ print*,'catch error and set default if missing att'
        CALL ESMF_ConfigGetAttribute(config, dummyReal,rc=rc)
        IF  (rc.EQ.ESMF_RC_NOT_FOUND) EXIT
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        IF (LEN_TRIM(ADJUSTL(dummyReal)).EQ.0) EXIT
        listCount = listCount + 1
     END DO
@@ -2310,16 +2220,14 @@ print*,'catch error and set default if missing att'
     ! go back to the start of the list
     CALL ESMF_ConfigFindLabel(config, TRIM(label),rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! retrieve list items
     DO ii = 1,listCount
        CALL ESMF_ConfigGetAttribute(config, RealList(ii),rc=rc) 
        IF  (rc.EQ.ESMF_RC_NOT_FOUND) EXIT
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     END DO
 
     rc = ESMF_SUCCESS
@@ -2408,13 +2316,11 @@ print*,'catch error and set default if missing att'
     CALL ESMF_FieldGet(field=InField, status=InFieldStatus, dimCount=InDims, &
          localDeCount=localDeCountIn, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     CALL ESMF_FieldGet(field=OutField, status=OutFieldStatus, dimCount=OutDims, &
          localDeCount=localDeCountOut, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF (localDeCountIn.EQ.0)  MakeCopyIn  = .FALSE.
     IF (localDeCountOut.EQ.0) MakeCopyOut = .FALSE.
@@ -2425,22 +2331,21 @@ print*,'catch error and set default if missing att'
        CASE(1)
           CALL ESMF_FieldGet(field=InField, farrayPtr=InFieldData1D, rc=rc)
           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
           ALLOCATE(InFieldData1D_cp(SIZE(InFieldData1D)))
           InFieldData1D_cp = InFieldData1D
        CASE(2)
           CALL ESMF_FieldGet(field=InField, farrayPtr=InFieldData2D, rc=rc)
           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
           ALLOCATE(InFieldData2D_cp(SIZE(InFieldData2D,1),SIZE(InFieldData2D,2)))
           InFieldData2D_cp = InFieldData2D
        CASE DEFAULT
           msg = 'ERROR: field neither 1D nor 2D in regrid wrapper'
           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
                line=__LINE__, file=__FILE__, rc=rc)
-          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          rc = ESMF_FAILURE
+          RETURN
        END SELECT
     END IF CopyIn
 
@@ -2449,29 +2354,27 @@ print*,'catch error and set default if missing att'
        CASE(1)
           CALL ESMF_FieldGet(field=OutField, farrayPtr=OutFieldData1D, rc=rc)
           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
           ALLOCATE(OutFieldData1D_cp(SIZE(OutFieldData1D)))
           OutFieldData1D_cp = OutFieldData1D
        CASE(2)
           CALL ESMF_FieldGet(field=OutField, farrayPtr=OutFieldData2D, rc=rc)
           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
           ALLOCATE(OutFieldData2D_cp(SIZE(OutFieldData2D,1),SIZE(OutFieldData2D,2)))
           OutFieldData2D_cp = OutFieldData2D       
        CASE DEFAULT
           msg = 'ERROR: field neither 1D nor 2D in regrid wrapper'
           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
                line=__LINE__, file=__FILE__, rc=rc)
-          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          rc = ESMF_FAILURE
+          RETURN
        END SELECT
     END IF CopyOut
        
     CALL ESMF_VMBarrier(vm, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! create the routehandle for regridding
     CALL ESMF_FieldRegridStore(InField, OutField, regridmethod=regridmethod, &
@@ -2479,8 +2382,7 @@ print*,'catch error and set default if missing att'
          dstMaskValues=(/MASK_OPEN_OCEAN/),                                   &
          extrapMethod=extrapMethod, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     
     ! copy the field data back in, cleaning up as we go
@@ -2624,23 +2526,20 @@ print*,'catch error and set default if missing att'
     IF (ALLOCATED(Array_all)) DEALLOCATE(Array_all)
 
     CALL ESMF_VMGet(vm, petCount=PETcount, rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU,    &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ArrLocSize = SIZE(Array_local)
 
     ! Get the max number of array elements per pet.
     CALL ESMF_VMAllFullReduce(vm, (/ArrLocSize/),ArrLocSizeMax, 1, ESMF_REDUCE_MAX, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Get the total number of array elements over all PETs.
     CALL ESMF_VMAllFullReduce(vm,(/ArrLocSize/),ArrAllSize,1,ESMF_REDUCE_SUM, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! The holding array is a copy of the local array but padded with missing values
     ALLOCATE(Array_local_holder(ArrLocSizeMax))
@@ -2650,8 +2549,7 @@ print*,'catch error and set default if missing att'
     ALLOCATE(Array_all(ArrLocSizeMax*PETcount))
     CALL ESMF_VMAllGather(vm,Array_local_holder,Array_all,ArrLocSizeMax,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL FISOC_shrink(Array_all,FISOC_missing)
 
@@ -2659,7 +2557,8 @@ print*,'catch error and set default if missing att'
        msg = "Array size mismatch after AllGather and shrink. "
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
   END SUBROUTINE FISOC_VMAllGather_Int
@@ -2682,23 +2581,20 @@ print*,'catch error and set default if missing att'
     IF (ALLOCATED(Array_all)) DEALLOCATE(Array_all)
 
     CALL ESMF_VMGet(vm, petCount=PETcount, rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU,    &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ArrLocSize = SIZE(Array_local)
 
     ! Get the max number of array elements per pet.
     CALL ESMF_VMAllFullReduce(vm, (/ArrLocSize/),ArrLocSizeMax, 1, ESMF_REDUCE_MAX, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Get the total number of array elements over all PETs.
     CALL ESMF_VMAllFullReduce(vm,(/ArrLocSize/),ArrAllSize,1,ESMF_REDUCE_SUM, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! The holding array is a copy of the local array but padded with missing values
     ALLOCATE(Array_local_holder(ArrLocSizeMax))
@@ -2708,8 +2604,7 @@ print*,'catch error and set default if missing att'
     ALLOCATE(Array_all(ArrLocSizeMax*PETcount))
     CALL ESMF_VMAllGather(vm,Array_local_holder,Array_all,ArrLocSizeMax,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL FISOC_shrink(Array_all,FISOC_missing_R8)
 
@@ -2717,7 +2612,8 @@ print*,'catch error and set default if missing att'
        msg = "Array size mismatch after AllGather and shrink. "
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
   END SUBROUTINE FISOC_VMAllGather_Real
@@ -2815,20 +2711,17 @@ print*,'catch error and set default if missing att'
 
     CALL ESMF_FieldBundleGet(fieldBundle, fieldCount=fieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ALLOCATE(fieldList(fieldCount))
 
     CALL ESMF_FieldBundleGet(fieldBundle, fieldList=fieldList, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_FieldGet(fieldList(1), rank=rank, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
   END SUBROUTINE FISOC_getFirstFieldRank
 
@@ -2858,27 +2751,23 @@ print*,'catch error and set default if missing att'
     ! ...how many fields?...
     CALL ESMF_FieldBundleGet(sourceFB, fieldCount=sourceFieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     ! ... get list of fields from bundle.
     ALLOCATE(sourceFieldList(sourceFieldCount))
     CALL ESMF_FieldBundleGet(sourceFB, fieldList=sourceFieldList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     ! Extract target fields from bundle...
     ! ...how many fields?...
     CALL ESMF_FieldBundleGet(targetFB, fieldCount=targetFieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     ! ... get list of fields from bundle.
     ALLOCATE(targetFieldList(targetFieldCount))
     CALL ESMF_FieldBundleGet(targetFB, fieldList=targetFieldList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     IF (verbose_coupling) THEN
        msg = "coupler extracted fields for creating routehandle"
@@ -2890,14 +2779,16 @@ print*,'catch error and set default if missing att'
        msg = "source field list less than length 1"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
     
     IF (SIZE(targetFieldList).LT.1) THEN
        msg = "target field list less than length 1"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     ! Create a route handle to add to the state object.  This will be used for regridding.
@@ -2907,8 +2798,7 @@ print*,'catch error and set default if missing att'
          unmappedaction=ESMF_UNMAPPEDACTION_IGNORE, &
          routehandle=regridRouteHandle, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     rc = ESMF_SUCCESS
 
@@ -2930,21 +2820,18 @@ print*,'catch error and set default if missing att'
     ! How many fields?...
     CALL ESMF_FieldBundleGet(FB, fieldCount=FieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ... get list of fields from bundle.
     ALLOCATE(FieldList(FieldCount))
     CALL ESMF_FieldBundleGet(FB, fieldList=FieldList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Get grid from first field in list
     CALL ESMF_FieldGet(FieldList(1), grid=grid, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     rc = ESMF_SUCCESS
 
@@ -2966,21 +2853,18 @@ print*,'catch error and set default if missing att'
     ! How many fields?...
     CALL ESMF_FieldBundleGet(FB, fieldCount=FieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ... get list of fields from bundle.
     ALLOCATE(FieldList(FieldCount))
     CALL ESMF_FieldBundleGet(FB, fieldList=FieldList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Get grid from first field in list
     CALL ESMF_FieldGet(FieldList(1), mesh=mesh, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     rc = ESMF_SUCCESS
 
@@ -3005,32 +2889,29 @@ print*,'catch error and set default if missing att'
     ! How many fields?  And consistency check.
     CALL ESMF_FieldBundleGet(sourceFB, fieldCount=fieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     CALL ESMF_FieldBundleGet(targetFB, fieldCount=targetFieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     IF (fieldCount.NE.targetFieldCount) THEN
        msg = "ERROR: mismatch in fieldbundle lengths"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     ! Get list of fields to be regridded
     ALLOCATE(sourceFieldList(fieldCount))
     CALL ESMF_FieldBundleGet(sourceFB, fieldList=sourceFieldList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Get list of target fields for regridding
     ALLOCATE(targetFieldList(fieldCount))
     CALL ESMF_FieldBundleGet(targetFB, fieldList=targetFieldList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     DO ii = 1,fieldCount
 
@@ -3038,13 +2919,11 @@ print*,'catch error and set default if missing att'
             routehandle=regridRH, zeroregion= ESMF_REGION_TOTAL, &
             checkflag=.TRUE.,rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        
        CALL ESMF_FieldGet(sourceFieldList(ii), name=fieldName, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        msg = "Regridded field "//fieldName
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
@@ -3355,13 +3234,13 @@ print*,'catch error and set default if missing att'
     ! default calendar; we then inspect that calendar rather than assuming one.
     CALL ESMF_TimeSet(dummyTime, yy=2000, mm=1, dd=1, rc=localrc)
     IF (ESMF_LogFoundError(rcToCheck=localrc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     CALL ESMF_TimeGet(dummyTime, calendar=defaultCalendar, rc=localrc)
     IF (ESMF_LogFoundError(rcToCheck=localrc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     CALL ESMF_CalendarGet(defaultCalendar, calkindflag=calkindflag, rc=localrc)
     IF (ESMF_LogFoundError(rcToCheck=localrc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF (calkindflag==ESMF_CALKIND_360DAY) THEN
        secPerYear = 360.0_ESMF_KIND_R8 * secPerDay
@@ -3387,7 +3266,8 @@ print*,'catch error and set default if missing att'
        msg = "ERROR: FISOC_secPerYearFromCalendar: unsupported defaultCalKind for rate "// &
             "conversions (only 360day, noleap, julian and gregorian are handled)."
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, line=__LINE__, file=__FILE__)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     IF (PRESENT(rc)) rc = ESMF_SUCCESS
