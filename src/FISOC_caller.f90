@@ -77,35 +77,34 @@ PROGRAM FISOC_main
        line=__LINE__, file=__FILE__)) &
        CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
   
-  msg = "Completed FISOC_parent creation and registration"  
+  msg = "Completed FISOC_parent creation and registration"
   CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
        line=__LINE__, file=__FILE__, rc=rc)
-  
 
 !put all this into thingsToDo/manual once it settles a bit
   !------------------------------------------------------------------------------
   ! FISOC time model
-  ! 
-  ! FISOC runs one clock which increments with the ocean timestep. The ice 
-  ! timestep must be a multiple of the ocean timestep.  An ocean alarm is used 
-  ! to indicate whether the ocean model should be run.  The alarm is event driven 
-  ! and is set to always on for tightly coupled simulations.  An ice alarm is 
-  ! used to indicate whether the ice model should be run.  This is a periodic 
+  !
+  ! FISOC runs one clock which increments with the ocean timestep. The ice
+  ! timestep must be a multiple of the ocean timestep.  An ocean alarm is used
+  ! to indicate whether the ocean model should be run.  The alarm is event driven
+  ! and is set to always on for tightly coupled simulations.  An ice alarm is
+  ! used to indicate whether the ice model should be run.  This is a periodic
   ! alarm.
   !
-  ! ***we could also have a clock in each component and do some checks that the 
+  ! ***we could also have a clock in each component and do some checks that the
   ! clocks are on the same time?
   !
   ! ***loose coupling needs more thought - logical switch sent to FISOC_proc state?
   !
   ! FISOC time related variables:
   ! FISOC_clock          the main FISOC clock
-  ! alarm_ISM            the (periodic) alarm for the ice model 
+  ! alarm_ISM            the (periodic) alarm for the ice model
   ! alarm_OM            the (event driven) alarm for the ocean model
-  ! tight_coupling (config) whether tight coupling (always call ocean) or loose 
-  !                      coupling (call ocean after large geometry change) 
+  ! tight_coupling (config) whether tight coupling (always call ocean) or loose
+  !                      coupling (call ocean after large geometry change)
   ! OM_dt_sec (config)   ocean timestep in seconds
-  ! dt_ratio   (config)  timestep ratio 
+  ! dt_ratio   (config)  timestep ratio
   ! ISM_dt_sec           ice timestep in seconds  (=OM_dt_sec*dt_ratio)
   ! OM_dt                ocean timestep in ESMF format
   ! ISM_dt               ice timestep in ESMF format
@@ -116,15 +115,23 @@ PROGRAM FISOC_main
   !
   ! variables marked (config) are set in the FISOC_config file.
   !
+  ! NOTE: this call has to stay here, in the driver, rather than moving into
+  ! FISOC_parent's Init phase -- verified empirically that ESMF_GridCompInitialize
+  ! does NOT propagate a clock reassigned inside the user Init routine back out
+  ! to the caller's own FISOC_clock actual argument (ESMF_ClockIsStopTime then
+  ! fails with "Object being used before creation" on the caller's copy). So
+  ! whoever drives FISOC_parent -- FISOC_caller here, or an external embedding
+  ! host -- must call FISOC_setClocks (or build an equivalent clock/alarm set)
+  ! itself before Init, and keep using that same clock variable throughout.
   CALL FISOC_setClocks(FISOC_config, FISOC_clock, rc=rc)
   IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
        line=__LINE__, file=__FILE__)) &
        CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-  
+
   !------------------------------------------------------------------------------
-  ! The main bit: initialize, run and finalize FISOC_parent (the parent calls 
+  ! The main bit: initialize, run and finalize FISOC_parent (the parent calls
   ! all child components).
-  importState = ESMF_StateCreate(name='parent import state', stateintent=ESMF_STATEINTENT_IMPORT, rc=rc) 
+  importState = ESMF_StateCreate(name='parent import state', stateintent=ESMF_STATEINTENT_IMPORT, rc=rc)
   IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
        line=__LINE__, file=__FILE__)) &
        CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
@@ -140,13 +147,30 @@ PROGRAM FISOC_main
   IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
        line=__LINE__, file=__FILE__)) &
        CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-  
-  CALL ESMF_GridCompRun(FISOC_parent, &
-       importState=importState, exportState=exportState, &
-       clock=FISOC_clock, userRc=urc, rc=rc)
-  IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+  IF (ESMF_LogFoundError(rcToCheck=urc, msg=ESMF_LOGERR_PASSTHRU, &
        line=__LINE__, file=__FILE__)) &
        CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+
+  ! FISOC_caller owns the timestepping loop: it calls FISOC_parent's Run
+  ! method once per FISOC_clock timestep (OM_dt_sec), exactly as an external
+  ! embedding host would -- FISOC_parent's own Run method now does one
+  ! timestep per call rather than looping internally over the whole
+  ! simulation.
+  DO WHILE (.NOT. ESMF_ClockIsStopTime(FISOC_clock, rc=rc))
+     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+          line=__LINE__, file=__FILE__)) &
+          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+
+     CALL ESMF_GridCompRun(FISOC_parent, &
+          importState=importState, exportState=exportState, &
+          clock=FISOC_clock, userRc=urc, rc=rc)
+     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+          line=__LINE__, file=__FILE__)) &
+          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+     IF (ESMF_LogFoundError(rcToCheck=urc, msg=ESMF_LOGERR_PASSTHRU, &
+          line=__LINE__, file=__FILE__)) &
+          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+  END DO
 
   !------------------------------------------------------------------------------
   CALL ESMF_GridCompGet(FISOC_parent, vm=vm, rc=rc)
@@ -170,8 +194,11 @@ PROGRAM FISOC_main
   IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
        line=__LINE__, file=__FILE__)) &
        CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-    
-  msg = "FISOC finished"  
+  IF (ESMF_LogFoundError(rcToCheck=urc, msg=ESMF_LOGERR_PASSTHRU, &
+       line=__LINE__, file=__FILE__)) &
+       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+
+  msg = "FISOC finished"
   CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
        line=__LINE__, file=__FILE__, rc=rc)
 

@@ -18,6 +18,16 @@ MODULE  FISOC_parent_MOD
   TYPE(ESMF_GridComp), SAVE :: FISOC_ISM, FISOC_OM
   TYPE(ESMF_CplComp),  SAVE :: FISOC_coupler
   TYPE(ESMF_State),    SAVE :: ISM_ImpSt, ISM_ExpSt, OM_ImpSt, OM_ExpSt
+  ! alarm_OM/alarm_ISM, vm, localPet, verbose_coupling and profiling used to be
+  ! re-derived every call inside FISOC_run (which used to contain the whole
+  ! simulation's timestepping loop). Now that FISOC_run does one timestep per
+  ! call (the loop moved to whoever drives FISOC_parent -- FISOC_caller or an
+  ! external embedding host), these are fetched once in FISOC_init and kept
+  ! here as SAVE state instead of being re-fetched on every timestep.
+  TYPE(ESMF_Alarm),    SAVE :: alarm_OM, alarm_ISM
+  TYPE(ESMF_VM),       SAVE :: vm
+  INTEGER,             SAVE :: localPet
+  LOGICAL,             SAVE :: verbose_coupling, profiling
   REAL,                SAVE :: OM_time=0.0, ISM_time=0.0, AM_time=0.0
   LOGICAL,             SAVE :: ISM_UseOMGrid, OM_UseISMGrid
 
@@ -62,13 +72,10 @@ CONTAINS
     TYPE(ESMF_Clock)     :: FISOC_clock
     INTEGER, INTENT(OUT) :: rc
 
-    TYPE(ESMF_State)     :: ISM_ImpSt, ISM_ExpSt, OM_ImpSt, OM_ExpSt
     TYPE(ESMF_config)    :: config
-    INTEGER              :: petCount, localrc, urc, localPet
+    INTEGER              :: petCount, localrc, urc
     INTEGER              :: ISM_partitions, OM_partitions
     INTEGER,ALLOCATABLE  :: ISM_PetList(:), OM_PetList(:)
-    TYPE(ESMF_VM)        :: VM
-    LOGICAL              :: verbose_coupling
     TYPE(ESMF_Context_Flag) :: OM_ContextFlag, ISM_ContextFlag
 
     rc = ESMF_FAILURE
@@ -94,6 +101,30 @@ CONTAINS
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
             line=__LINE__, file=__FILE__, rc=rc)
     END IF
+
+    ! Fetch the alarms once here (rather than every FISOC_run call, as before
+    ! the Run-split) so FISOC_run can use the module-level alarm_ISM/alarm_OM
+    ! directly. NOTE: the clock/alarms themselves are still created by whoever
+    ! calls Init (FISOC_caller's FISOC_setClocks call, or an equivalent an
+    ! external embedding host would need to make) -- verified empirically that
+    ! ESMF_GridCompInitialize does not propagate a clock *reassigned* inside
+    ! this Init routine back out to the caller's actual argument, so FISOC_init
+    ! cannot build its own clock from scratch the way it can build its own
+    ! child components. It can only read/query the clock it's handed, as below.
+    CALL ESMF_ClockGetAlarm(FISOC_clock, "alarm_ISM", alarm_ISM, rc=rc)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__)) &
+         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+
+    CALL ESMF_ClockGetAlarm(FISOC_clock, "alarm_OM", alarm_OM, rc=rc)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__)) &
+         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+
+    CALL FISOC_ConfigDerivedAttribute(config, profiling, 'profiling', rc=rc)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__)) &
+         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "FISOC parent.  Initialise method."
@@ -409,235 +440,158 @@ CONTAINS
     TYPE(ESMF_State)     :: importState, exportState
     TYPE(ESMF_Clock)     :: FISOC_clock
     INTEGER, INTENT(OUT) :: rc
- 
-    TYPE(ESMF_State)     :: ISM_ImpSt, ISMExpSt, OM_ImpSt, OM_ExpSt
-    TYPE(ESMF_Alarm)     :: alarm_OM, alarm_ISM
+
     TYPE(ESMF_Alarm)     :: alarm_ISM_exportAvailable, alarm_OM_output
-    LOGICAL              :: verbose_coupling, profiling
-    TYPE(ESMF_config)    :: config
-    INTEGER              :: urc, localPet
-    TYPE(ESMF_VM)        :: vm
+    INTEGER              :: urc
     INTEGER(ESMF_KIND_I8):: advanceCount
     CHARACTER(len=ESMF_MAXSTR) :: OM_time_str, ISM_time_str
 
     rc = ESMF_FAILURE
 
-    CALL ESMF_GridCompGet(FISOC_parent, config=config, vm=vm, rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    ! One pass of what used to be the body of mainTimeStepping. FISOC_caller
+    ! (or an external embedding host) now owns the
+    ! DO WHILE (.NOT. ESMF_ClockIsStopTime(...)) loop and calls this Run
+    ! method once per FISOC_clock timestep (OM_dt_sec). The once-per-simulation
+    ! setup this loop body used to depend on (child states, alarms, config
+    ! flags, vm/localPet) is fetched once in FISOC_init instead and kept in
+    ! the module-level SAVE variables declared above.
 
-    CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-
-    CALL ESMF_VMBarrier(vm, rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
-    
-    CALL FISOC_ConfigDerivedAttribute(config, profiling, 'profiling', rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-    
-    CALL ESMF_ConfigGetAttribute(config, verbose_coupling, label='verbose_coupling:', rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-    
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
-       msg = "FISOC parent.  Run method."
+       CALL ESMF_ClockPrint(FISOC_clock, options="advanceCount string isofrac", rc=rc)
+       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+            line=__LINE__, file=__FILE__)) &
+            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       CALL ESMF_ClockGetAlarm(FISOC_clock, "alarm_OM_output", alarm_OM_output, rc=rc)
+       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+            line=__LINE__, file=__FILE__)) &
+            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       CALL ESMF_ClockGetAlarm(FISOC_clock, "alarm_ISM_exportAvailable", alarm_ISM_exportAvailable, rc=rc)
+       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+            line=__LINE__, file=__FILE__)) &
+            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       WRITE(msg,*) "Alarm status: ",ESMF_AlarmIsRinging(alarm_OM),&
+            ESMF_AlarmIsRinging(alarm_OM_output),&
+            ESMF_AlarmIsRinging(alarm_ISM),&
+            ESMF_AlarmIsRinging(alarm_ISM_exportAvailable)
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
             line=__LINE__, file=__FILE__, rc=rc)
     END IF
 
-    IF ( (.NOT.ISM_UseOMGrid).AND.(.NOT.OM_UseISMGrid) ) THEN
-      CALL ESMF_StateGet(importstate, "ISM import state", ISM_ImpSt, rc=rc)
-      IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-           line=__LINE__, file=__FILE__)) &
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-      
-      CALL ESMF_StateGet(importstate, "OM import state", OM_ImpSt, rc=rc)
+    IF (ESMF_AlarmIsRinging(alarm_OM, rc=rc)) THEN
+      IF (verbose_coupling) THEN
+        msg = "FISOC parent run: calling OM"
+        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
+             line=__LINE__, file=__FILE__, rc=rc)
+      END IF
+      IF ( ISM_UseOMGrid .OR. OM_UseISMGrid ) THEN
+        CALL FISOC_GridCompRun(FISOC_OM, ISM_ExpSt, OM_ExpSt, profiling, &
+             vm, FISOC_clock=FISOC_clock, phase=1, cumulatedCPUtime=OM_time)
+      ELSE
+        CALL FISOC_GridCompRun(FISOC_OM, OM_ImpSt, OM_ExpSt, profiling, &
+             vm, FISOC_clock=FISOC_clock, phase=1, cumulatedCPUtime=OM_time)
+
+
+        msg = "FISOC parent reconciling states prior to regridding"
+        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
+             line=__LINE__, file=__FILE__, rc=rc)
+        CALL ESMF_StateReconcile(OM_ExpSt, rc=rc)
+        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+             line=__LINE__, file=__FILE__)) &
+             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+        CALL ESMF_StateReconcile(ISM_ImpSt, rc=rc)
+        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+             line=__LINE__, file=__FILE__)) &
+             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+
+        CALL ESMF_cplCompRun(FISOC_coupler, &
+             importState=OM_ExpSt, exportState=ISM_ImpSt, &
+             clock=FISOC_clock, phase=1, rc=rc, userRc=urc)
+        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+             line=__LINE__, file=__FILE__)) &
+             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+        IF (ESMF_LogFoundError(rcToCheck=urc, msg=ESMF_LOGERR_PASSTHRU, &
+             line=__LINE__, file=__FILE__)) &
+             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+      END IF
+
+      CALL ESMF_AlarmRingerOff(alarm_OM, rc=rc)
       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
            line=__LINE__, file=__FILE__)) &
            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
     END IF
 
-    CALL ESMF_StateGet(importstate, "ISM export state", ISM_ExpSt, rc=rc)
+    IF (ESMF_AlarmIsRinging(alarm_ISM, rc=rc)) THEN
+      IF (verbose_coupling) THEN
+        msg = "FISOC parent run: calling ISM"
+        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
+             line=__LINE__, file=__FILE__, rc=rc)
+      END IF
+      IF ( ISM_UseOMGrid .OR. OM_UseISMGrid ) THEN
+        CALL FISOC_GridCompRun(FISOC_ISM, OM_ExpSt, ISM_ExpSt, profiling, &
+             vm, FISOC_clock=FISOC_clock, phase=1, cumulatedCPUtime=ISM_time)
+      ELSE
+        CALL FISOC_GridCompRun(FISOC_ISM, ISM_ImpSt, ISM_ExpSt, profiling, &
+             vm, FISOC_clock=FISOC_clock, phase=1, cumulatedCPUtime=ISM_time)
+
+        msg = "FISOC parent reconciling states prior to regridding"
+        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
+             line=__LINE__, file=__FILE__, rc=rc)
+        CALL ESMF_StateReconcile(ISM_ExpSt, rc=rc)
+        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+             line=__LINE__, file=__FILE__)) &
+             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+        CALL ESMF_StateReconcile(OM_ImpSt, rc=rc)
+        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+             line=__LINE__, file=__FILE__)) &
+             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+
+        CALL ESMF_cplCompRun(FISOC_coupler, &
+             importState=ISM_ExpSt, exportState=OM_ImpSt, &
+             clock=FISOC_clock, phase=2, rc=rc, userRc=urc)
+        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+             line=__LINE__, file=__FILE__)) &
+             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+        IF (ESMF_LogFoundError(rcToCheck=urc, msg=ESMF_LOGERR_PASSTHRU, &
+             line=__LINE__, file=__FILE__)) &
+             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+      END IF
+
+      CALL ESMF_AlarmRingerOff(alarm_ISM, rc=rc)
+      IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+           line=__LINE__, file=__FILE__)) &
+           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    END IF
+
+    CALL ESMF_ClockAdvance(FISOC_clock, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
          line=__LINE__, file=__FILE__)) &
          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
 
-    CALL ESMF_StateGet(importstate, "OM export state", OM_ExpSt, rc=rc)
+    CALL ESMF_ClockGet(FISOC_clock, currTime=FISOC_time, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
          line=__LINE__, file=__FILE__)) &
          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-
-    CALL ESMF_ClockGetAlarm(FISOC_clock, "alarm_ISM", alarm_ISM, rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-
-    CALL ESMF_ClockGetAlarm(FISOC_clock, "alarm_OM", alarm_OM, rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-
-    msg = "FISOC parent run: got alarms and child states, now start timestepping"
-    CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
-       line=__LINE__, file=__FILE__, rc=rc)
 
     CALL ESMF_VMBarrier(vm, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
          line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
+         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
 
-    mainTimeStepping: DO WHILE (.NOT. ESMF_ClockIsStopTime(FISOC_clock, rc=rc))
+    IF (profiling) THEN
+       WRITE(OM_time_str,  *) OM_time
+       WRITE(ISM_time_str, *) ISM_time
+       msg = "OM elapsed CPU time is "//OM_time_str
+       CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
+            line=__LINE__, file=__FILE__, rc=rc)
+       msg = "ISM elapsed CPU time is "//ISM_time_str
+       CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
+            line=__LINE__, file=__FILE__, rc=rc)
+    END IF
 
-       IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
-          CALL ESMF_ClockPrint(FISOC_clock, options="advanceCount string isofrac", rc=rc)
-          IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-          CALL ESMF_ClockGetAlarm(FISOC_clock, "alarm_OM_output", alarm_OM_output, rc=rc)
-          IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-          CALL ESMF_ClockGetAlarm(FISOC_clock, "alarm_ISM_exportAvailable", alarm_ISM_exportAvailable, rc=rc)
-          IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-               line=__LINE__, file=__FILE__)) &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-          WRITE(msg,*) "Alarm status: ",ESMF_AlarmIsRinging(alarm_OM),&
-               ESMF_AlarmIsRinging(alarm_OM_output),&
-               ESMF_AlarmIsRinging(alarm_ISM),&
-               ESMF_AlarmIsRinging(alarm_ISM_exportAvailable)
-          CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
-               line=__LINE__, file=__FILE__, rc=rc)
-       END IF
-       
-       IF (ESMF_AlarmIsRinging(alarm_OM, rc=rc)) THEN
-         IF (verbose_coupling) THEN
-           msg = "FISOC parent run: calling OM"
-           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
-                line=__LINE__, file=__FILE__, rc=rc)
-         END IF
-         IF ( ISM_UseOMGrid .OR. OM_UseISMGrid ) THEN
-           CALL FISOC_GridCompRun(FISOC_OM, ISM_ExpSt, OM_ExpSt, profiling, &
-                vm, FISOC_clock=FISOC_clock, phase=1, cumulatedCPUtime=OM_time)
-         ELSE
-           CALL FISOC_GridCompRun(FISOC_OM, OM_ImpSt, OM_ExpSt, profiling, &
-                vm, FISOC_clock=FISOC_clock, phase=1, cumulatedCPUtime=OM_time)
-
-           
-           msg = "FISOC parent reconciling states prior to regridding"
-           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
-                line=__LINE__, file=__FILE__, rc=rc)
-           CALL ESMF_StateReconcile(OM_ExpSt, rc=rc)
-           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-                line=__LINE__, file=__FILE__)) &
-                CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
-           CALL ESMF_StateReconcile(ISM_ImpSt, rc=rc)
-           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-                line=__LINE__, file=__FILE__)) &
-                CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
-
-           CALL ESMF_cplCompRun(FISOC_coupler, &
-                importState=OM_ExpSt, exportState=ISM_ImpSt, &
-                clock=FISOC_clock, phase=1, rc=rc, userRc=urc)
-           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-                line=__LINE__, file=__FILE__)) &
-                CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-           IF (ESMF_LogFoundError(rcToCheck=urc, msg=ESMF_LOGERR_PASSTHRU, &
-                line=__LINE__, file=__FILE__)) &
-                CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-         END IF
-         
-         CALL ESMF_AlarmRingerOff(alarm_OM, rc=rc)
-         IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-              line=__LINE__, file=__FILE__)) &
-              CALL ESMF_Finalize(endflag=ESMF_END_ABORT)              
-       END IF
-       
-       IF (ESMF_AlarmIsRinging(alarm_ISM, rc=rc)) THEN
-         IF (verbose_coupling) THEN
-           msg = "FISOC parent run: calling ISM"
-           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
-                line=__LINE__, file=__FILE__, rc=rc)
-         END IF
-         IF ( ISM_UseOMGrid .OR. OM_UseISMGrid ) THEN
-           CALL FISOC_GridCompRun(FISOC_ISM, OM_ExpSt, ISM_ExpSt, profiling, &
-                vm, FISOC_clock=FISOC_clock, phase=1, cumulatedCPUtime=ISM_time)
-         ELSE
-           CALL FISOC_GridCompRun(FISOC_ISM, ISM_ImpSt, ISM_ExpSt, profiling, &
-                vm, FISOC_clock=FISOC_clock, phase=1, cumulatedCPUtime=ISM_time)
-           
-           msg = "FISOC parent reconciling states prior to regridding"
-           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
-                line=__LINE__, file=__FILE__, rc=rc)
-           CALL ESMF_StateReconcile(ISM_ExpSt, rc=rc)
-           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-                line=__LINE__, file=__FILE__)) &
-                CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
-           CALL ESMF_StateReconcile(OM_ImpSt, rc=rc)
-           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-                line=__LINE__, file=__FILE__)) &
-                CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
-
-           CALL ESMF_cplCompRun(FISOC_coupler, &
-                importState=ISM_ExpSt, exportState=OM_ImpSt, &
-                clock=FISOC_clock, phase=2, rc=rc, userRc=urc)
-           IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-                line=__LINE__, file=__FILE__)) &
-                CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-           IF (ESMF_LogFoundError(rcToCheck=urc, msg=ESMF_LOGERR_PASSTHRU, &
-                line=__LINE__, file=__FILE__)) &
-                CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-         END IF
-         
-         CALL ESMF_AlarmRingerOff(alarm_ISM, rc=rc)
-         IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-              line=__LINE__, file=__FILE__)) &
-              CALL ESMF_Finalize(endflag=ESMF_END_ABORT)              
-       END IF
-       
-       CALL ESMF_ClockAdvance(FISOC_clock, rc=rc)   
-       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
-
-       CALL ESMF_ClockGet(FISOC_clock, currTime=FISOC_time, rc=rc)
-       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
-       
-       CALL ESMF_VMBarrier(vm, rc=rc)
-       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
-    
-       IF (profiling) THEN
-          WRITE(OM_time_str,  *) OM_time
-          WRITE(ISM_time_str, *) ISM_time
-          msg = "OM elapsed CPU time is "//OM_time_str
-          CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
-               line=__LINE__, file=__FILE__, rc=rc)
-          msg = "ISM elapsed CPU time is "//ISM_time_str
-          CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
-               line=__LINE__, file=__FILE__, rc=rc)
-       END IF
-
-       CALL ESMF_LogFlush(rc=rc)
-       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
-
-    END DO mainTimeStepping
-
-    msg = "FISOC parent run: complete"
-    CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
-         line=__LINE__, file=__FILE__, rc=rc)
+    CALL ESMF_LogFlush(rc=rc)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__)) &
+         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
 
   END SUBROUTINE FISOC_run
 
