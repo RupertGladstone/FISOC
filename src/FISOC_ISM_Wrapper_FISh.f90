@@ -33,7 +33,8 @@ CONTAINS
     msg = "ERROR: Dummy subroutine called probably due to ISM_gridType error"
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
          line=__LINE__, file=__FILE__, rc=rc)
-    CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    rc = ESMF_FAILURE
+    RETURN
 
   END SUBROUTINE FISOC_ISM_Wrapper_Init_Phase1_grid
 
@@ -56,13 +57,11 @@ CONTAINS
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "ISM FISh wrapper.  Init phase 1 method."
@@ -83,13 +82,11 @@ CONTAINS
 
     CALL FISh2ESMF_mesh(ISM_mesh,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL FISOC_populateFieldBundle(ISM_ReqVarList,ISM_ExpFB,ISM_mesh,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL getFieldDataFromISM(ISM_ExpFB,FISOC_config,rc)
 
@@ -101,8 +98,7 @@ CONTAINS
     ! get the ISM timestep in seconds
     CALL FISOC_ConfigDerivedAttribute(FISOC_config, ISM_dt, 'ISM_dt_sec',rc=rc) 
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     tol = 10 ! tolerance in seconds
     !
     IF ( (FISh_dt.GT.(ISM_dt+tol)) .OR. (FISh_dt.LT.(ISM_dt-tol)) ) THEN
@@ -112,7 +108,8 @@ CONTAINS
 
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
    
     rc = ESMF_SUCCESS
@@ -135,8 +132,7 @@ CONTAINS
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "ISM FISh wrapper.  Init phase 2 method."
@@ -177,13 +173,11 @@ CONTAINS
     ! query the FISOC config
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "ISM FISh wrapper.  Run method."
@@ -200,13 +194,11 @@ CONTAINS
        ! the FISh model
        CALL ESMF_FieldBundleGet(ISM_ImpFB, fieldName="OM_bmb", field=OM_bmb, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        
        CALL ESMF_FieldGet(field=OM_bmb, localDe=0, farrayPtr=OM_bmb_ptr, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        mb = OM_bmb_ptr(1:maxx)
 !print*,"mb",mb
@@ -240,13 +232,11 @@ CONTAINS
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "ISM FISh wrapper.  Finalise method."
@@ -285,12 +275,10 @@ CONTAINS
     ! using the FISh variable hb (short for height at the base).
     CALL ESMF_FieldBundleGet(ISM_ExpFB, fieldName="ISM_z_l0", field=ISM_z_l0, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     CALL ESMF_FieldGet(field=ISM_z_l0, localDe=0, farrayPtr=ISM_z_l0_ptr, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     ISM_z_l0_ptr(1:maxx)        = hb
     ISM_z_l0_ptr(maxx+1:2*maxx) = hb
     
@@ -298,13 +286,11 @@ CONTAINS
     ! using the FISh variable u.
     CALL ESMF_FieldBundleGet(ISM_ExpFB, fieldName="ISM_velocity_l0", field=ISM_velocity_l0, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL ESMF_FieldGet(field=ISM_velocity_l0, localDe=0, farrayPtr=ISM_velocity_l0_ptr, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     ISM_velocity_l0_ptr(1:maxx)        = u
     ISM_velocity_l0_ptr(maxx+1:2*maxx) = u
@@ -397,8 +383,7 @@ CONTAINS
          elementTypes=ESMF_elementTypeList, elementConn=elemConn, &
          rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     
     DEALLOCATE(ESMF_elementTypeList)

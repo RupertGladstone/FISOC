@@ -80,20 +80,17 @@ CONTAINS
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, OM_stdoutFile, label='OM_stdoutFile:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     WRITE (OM_stdoutFile, "(a,I0)") TRIM(OM_stdoutFile), localPet
     OPEN(unit=OM_outputUnit, file=OM_stdoutFile, STATUS='REPLACE', ERR=101)
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "Initialising ROMS"
@@ -103,13 +100,11 @@ CONTAINS
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, OM_configFile, label='OM_configFile:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL FISOC_VM_MPI_Comm_dup(vm,mpic,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "OM wrapper.  Init phase 1 method."
@@ -129,7 +124,8 @@ CONTAINS
        ! TODO: check whether ROMS needs a dummy mpic in serial configuration
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     ELSE
        msg = "Calling ROMS initialisation"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
@@ -150,7 +146,8 @@ CONTAINS
             exit_flag,", see ROMS mod_scalars.f90 for exit flag meanings."
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
        !RETURN
     END IF
     
@@ -158,8 +155,7 @@ CONTAINS
     label = 'FISOC_OM_ReqVars:' ! the FISOC names for the vars
     CALL FISOC_getListFromConfig(FISOC_config, label, OM_ReqVarList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 !    label = 'OM_ReqVars:' ! the OM names for the vars
 !    CALL FISOC_getListFromConfig(FISOC_config, label, OM_ReqVarList,rc=rc)
 !    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
@@ -169,14 +165,12 @@ CONTAINS
     ALLOCATE(OM_ReqVars_stagger(SIZE(OM_ReqVarList)))
     CALL FISOC_ConfigDerivedAttribute(FISOC_config, OM_ReqVars_stagger, label, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! ESMF grid creation accesses OM grid information from ROMS modules
     CALL OM_createGrid(OM_grid, localPet, verbose_coupling, rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Use ROMS information to define halo (aka region of ghost cells) size for this tile
     TLW(1)=BOUNDS(NGrids)%Istr(localPet)-BOUNDS(NGrids)%LBi(localPet)
@@ -193,13 +187,11 @@ CONTAINS
          init_value=FISOC_missingData,                             &
          rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL getFieldDataFromOM(OM_ExpFB,FISOC_config,vm,ignoreAveragesOpt=.TRUE.,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
 #ifdef ROMS_MASKING
     CALL FISOC_ROMS_WET2DRY(FISOC_config,OM_grid,localpet,rc=rc)
@@ -210,7 +202,8 @@ CONTAINS
 101 msg = "OM failed to open stdoutFile"
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
          line=__LINE__, file=__FILE__, rc=rc)
-    CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    rc = ESMF_FAILURE
+    RETURN
     
   END SUBROUTINE FISOC_OM_Wrapper_Init_Phase1
 
@@ -231,13 +224,11 @@ CONTAINS
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "OM wrapper.  Init phase 2 method."
@@ -262,44 +253,43 @@ CONTAINS
 
     CALL FISOC_ConfigDerivedAttribute(FISOC_config, OM_initFrontFromISM, 'OM_initFrontFromISM:',rc=rc) 
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL FISOC_ConfigDerivedAttribute(FISOC_config, OM_initCavityFromISM, 'OM_initCavityFromISM:',rc=rc) 
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL FISOC_ConfigDerivedAttribute(FISOC_config, ISM2OM_init_vars, 'ISM2OM_init_vars',rc=rc) 
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF (ISM2OM_init_vars) THEN
        CALL sendFieldDataToOM(OM_ImpFB,FISOC_config,vm,rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     END IF
 
     IF (OM_initCavityFromISM) THEN
        CALL CavityReset(OM_ImpFB,FISOC_config,localPet,rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
             line=__LINE__, file=__FILE__)) & 
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            rc = ESMF_FAILURE
+            RETURN
     END IF
 
     IF (OM_initFrontFromISM) THEN
        CALL IceFrontReset(OM_ImpFB,FISOC_config,localPet,rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
             line=__LINE__, file=__FILE__)) & 
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            rc = ESMF_FAILURE
+            RETURN
     END IF
 
     CALL getFieldDataFromOM(OM_ExpFB,FISOC_config,vm,ignoreAveragesOpt=.TRUE.,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
          line=__LINE__, file=__FILE__)) & 
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         rc = ESMF_FAILURE
+         RETURN
 
   END SUBROUTINE FISOC_OM_Wrapper_Init_Phase2
   
@@ -327,30 +317,25 @@ CONTAINS
     
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc_local)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc_local)) RETURN
 
     CALL FISOC_ConfigDerivedAttribute(FISOC_config, OM_CONTROL_WD, label='OM_CONTROL_WD:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc_local)) RETURN
 
     IF (PRESENT(OM_ImpFB)) THEN       
        CALL sendFieldDataToOM(OM_ImpFB,FISOC_config,vm,rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc_local)) RETURN
     END IF
 
     CALL FISOC_ConfigDerivedAttribute(FISOC_config, OM_dt_sec, label='OM_dt_sec:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc_local)) RETURN
     OM_dt_sec_float = REAL(OM_dt_sec,ESMF_KIND_R8)
 
     IF (localPet.EQ.0) THEN
@@ -385,8 +370,7 @@ CONTAINS
     
     CALL FISOC_getGridFromFB(OM_expFB,OM_grid,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc_local)) RETURN
     
 #ifdef ROMS_MASKING
     CALL FISOC_ROMS_WET2DRY(FISOC_config,OM_grid,localpet,rc=rc)
@@ -395,8 +379,7 @@ CONTAINS
     IF (PRESENT(OM_ExpFB)) THEN
        CALL getFieldDataFromOM(OM_ExpFB,FISOC_config,vm,rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc_local)) RETURN
     END IF
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
@@ -468,13 +451,11 @@ CONTAINS
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "OM wrapper.  Finalise method."
@@ -505,7 +486,8 @@ CONTAINS
 102 msg = "OM failed to close stdoutFile"
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
          line=__LINE__, file=__FILE__, rc=rc)
-    CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    rc = ESMF_FAILURE
+    RETURN
 
   END SUBROUTINE FISOC_OM_Wrapper_Finalize
 
@@ -549,8 +531,7 @@ CONTAINS
     
     CALL FISOC_ConfigDerivedAttribute(FISOC_config, WET2DRY, 'WET2DRY:',rc=rc) 
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT) 
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN 
     IF (.NOT. WET2DRY) THEN
       msg = "INFO: WET2DRY is set to false."
       CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
@@ -590,8 +571,7 @@ CONTAINS
          farrayPtr=mask_ptr,                        &
          rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     DO jj = JstrR, JendR
       DO ii = IstrR, IendR
         mask_ptr(ii,jj) = GRID(ng)%rmask_wet(ii,jj)
@@ -602,20 +582,16 @@ CONTAINS
     ! We re-use the same source field and destination field for each level of each tracer
     src_field = ESMF_FieldCreate(OM_grid, typekind=ESMF_TYPEKIND_R8, name="tracer", rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     CALL ESMF_FieldGet(field=src_field, farrayPtr=src_field_ptr, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     dest_field = ESMF_FieldCreate(OM_grid, typekind=ESMF_TYPEKIND_R8, name="dest_tracer", rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     CALL ESMF_FieldGet(field=dest_field, farrayPtr=dest_field_ptr, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     
     ! loop over tracers and regrid level by level    
@@ -631,9 +607,8 @@ CONTAINS
                dstField=dest_field,                                           &
                regridmethod=ESMF_REGRIDMETHOD_NEAREST_STOD,                   &
                routehandle=WET2DRY_RouteHandle, rc=rc)
-          IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU,      &
-               line=__LINE__, file=__FILE__))                                 &
-               CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+               line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
           firstTime = .FALSE.
         END IF
         
@@ -652,7 +627,8 @@ CONTAINS
               msg = 'ERROR: unrecognised tracer name '//tracerName
               CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
                    line=__LINE__, file=__FILE__, rc=rc)
-              CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+              rc = ESMF_FAILURE
+              RETURN
             END SELECT
           END DO ii_loop
         END DO jj_loop
@@ -662,8 +638,7 @@ CONTAINS
              routehandle=WET2DRY_RouteHandle, zeroregion= ESMF_REGION_TOTAL, &
              checkflag=.TRUE.,rc=rc)
         IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-             line=__LINE__, file=__FILE__)) &
-             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+             line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
         
         ! write the remapped tracer field back to the ROMS variables
         DO jj = JstrR, JendR
@@ -677,7 +652,8 @@ CONTAINS
               msg = 'ERROR: unrecognised tracer name '//tracerName
               CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_INFO, &
                    line=__LINE__, file=__FILE__, rc=rc)
-              CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+              rc = ESMF_FAILURE
+              RETURN
             END SELECT
           END DO 
         END DO 
@@ -718,9 +694,8 @@ CONTAINS
     zeta_shape = SHAPE(OCEAN(ng) % zeta(:,:,kstp))
         
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU,    &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
 !         &                  OCEAN(ng) % zeta(:,:,kstp),                     &
 
@@ -785,22 +760,20 @@ CONTAINS
        msg = "ERROR: ROMS has nested grids, FISOC cannot yet handle this"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     CALL FISOC_ConfigDerivedAttribute(FISOC_config, OM_WCmin, 'OM_WCmin',rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     CALL ESMF_FieldBundleGet(OM_ImpFB, fieldname='ISM_z_l0', field=ISM_z_l0, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     CALL ESMF_FieldGet(ISM_z_l0, farrayPtr=ISM_z_l0_ptr, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
 # ifdef ROMS_DSDT
     msg = "Ocean cavity reset: resetting ice upper surface"
@@ -808,12 +781,10 @@ CONTAINS
          line=__LINE__, file=__FILE__, rc=rc)
     CALL ESMF_FieldBundleGet(OM_ImpFB, fieldname='ISM_z_lts', field=ISM_z_lts, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     CALL ESMF_FieldGet(ISM_z_lts, farrayPtr=ISM_z_lts_ptr, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 # else
     msg = "Ocean cavity reset: ice upper surface not included"
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_WARNING, &
@@ -899,7 +870,8 @@ CONTAINS
        msg = "ERROR: ROMS has nested grids, FISOC cannot yet handle this"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     ! Get ISM mask from OM import fields
@@ -907,13 +879,12 @@ CONTAINS
     IF (rc.EQ.ESMF_RC_NOT_FOUND) THEN
       msg = "ERROR: OM_IceFrontReset set to true but ISM_mask not available"
     ELSE IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) THEN
-      CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) THEN
+      RETURN
     END IF
     CALL ESMF_FieldGet(ISM_mask, farrayPtr=mask_ptr, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IstrR=BOUNDS(Ngrids)%IstrR(localPet)
     IendR=BOUNDS(Ngrids)%IendR(localPet)
@@ -992,13 +963,13 @@ CONTAINS
        msg = "ERROR: not expecting multiple ROMS grids"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     CALL ESMF_VMGet(vm, localPet=localPet, petCount=petCount, rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU,    &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
   
     ! get the tile position from the OM (a tile is a rectangular domain decomposition element)
     IstrR=BOUNDS(Ngrids)%IstrR(localPet)
@@ -1010,24 +981,20 @@ CONTAINS
     fieldCount = 0
     CALL ESMF_FieldBundleGet(OM_ExpFB, fieldCount=fieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     ALLOCATE(fieldList(fieldCount))
     CALL ESMF_FieldBundleGet(OM_ExpFB, fieldList=fieldList, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     fieldLoop: DO nn = 1,fieldCount
        
        CALL ESMF_FieldGet(fieldList(nn), name=fieldName, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        CALL ESMF_FieldGet(fieldList(nn), farrayPtr=ptr, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
        
        ptr = FISOC_missingData
        
@@ -1083,7 +1050,8 @@ CONTAINS
          msg = "ERROR: cpp ROMS_DSDT must be set in order to access OM_z_lts"
          CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
               line=__LINE__, file=__FILE__, rc=rc)
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         rc = ESMF_FAILURE
+         RETURN
 # endif
          
        CASE ('OM_bed')
@@ -1097,7 +1065,8 @@ CONTAINS
          msg = "ERROR: unknown variable: "//TRIM(ADJUSTL(fieldName))
          CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
               line=__LINE__, file=__FILE__, rc=rc)
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         rc = ESMF_FAILURE
+         RETURN
          
        END SELECT
        
@@ -1175,13 +1144,13 @@ CONTAINS
        msg = "ERROR: not expecting multiple ROMS grids"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     CALL ESMF_VMGet(vm, localPet=localPet, petCount=petCount, rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU,    &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! get the tile position from the OM (a tile is a rectangular domain decomposition element)
     IstrR=BOUNDS(Ngrids)%IstrR(localPet)
@@ -1193,27 +1162,23 @@ CONTAINS
     fieldCount = 0
     CALL ESMF_FieldBundleGet(OM_ImpFB, fieldCount=fieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     ALLOCATE(fieldList(fieldCount))
     CALL ESMF_FieldBundleGet(OM_ImpFB, fieldList=fieldList, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     fieldLoop: DO nn = 1,fieldCount
 
        CALL ESMF_FieldGet(fieldList(nn), name=fieldName, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        IF (FISOC_ISM2OM(fieldName,FISOC_config,rc=rc)) THEN
          
          CALL ESMF_FieldGet(fieldList(nn), farrayPtr=ptr, rc=rc)
          IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-              line=__LINE__, file=__FILE__)) &
-              CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+              line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
          
          SELECT CASE (TRIM(ADJUSTL(fieldName)))
            
@@ -1228,7 +1193,8 @@ CONTAINS
            msg = "Trying to pass DDDT to ROMS but incompatible cpp"
            CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
                 line=__LINE__, file=__FILE__, rc=rc)          
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           rc = ESMF_FAILURE
+           RETURN
 # endif
            
          CASE ('ISM_dsdt')
@@ -1242,7 +1208,8 @@ CONTAINS
            msg = "Trying to pass DSDT to ROMS but incompatible cpp"
            CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
                 line=__LINE__, file=__FILE__, rc=rc)          
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           rc = ESMF_FAILURE
+           RETURN
 # endif
            
          CASE ('ISM_z_l0','ISM_z_l0_linterp')
@@ -1262,7 +1229,8 @@ CONTAINS
            msg = "Trying to pass draft to ROMS but incompatible cpp"
            CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
                 line=__LINE__, file=__FILE__, rc=rc)          
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           rc = ESMF_FAILURE
+           RETURN
 # endif
              
          CASE('ISM_temperature_l0', 'ISM_temperature_l1', 'ISM_z_l1', 'ISM_velocity_l0', 'ISM_z_l0_previous', 'ISM_dTdz_l0','ISM_GL_flux')
@@ -1274,7 +1242,8 @@ CONTAINS
            msg = "ERROR: unknown variable: "//TRIM(ADJUSTL(fieldName))
            CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
                 line=__LINE__, file=__FILE__, rc=rc)
-           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+           rc = ESMF_FAILURE
+           RETURN
            
          END SELECT
          

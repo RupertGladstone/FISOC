@@ -125,13 +125,11 @@ CONTAINS
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "Initialising Elmer/Ice"
@@ -142,16 +140,14 @@ CONTAINS
     label = 'FISOC_ISM_ReqVars:'
     CALL FISOC_getListFromConfig(FISOC_config, label, ISM_ReqVarList,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ElmerSetVarNames(FISOC_config)
 
     ! FISOC tells Elmer which .sif to use
     CALL ESMF_ConfigGetAttribute(FISOC_config, ISM_configFile_FISOC, label='ISM_configFile:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 !    ISM_configFile_Elmer = ""
     ISM_configFile_Elmer = ISM_configFile_FISOC 
 
@@ -165,7 +161,8 @@ CONTAINS
        UseFootprint = .TRUE.
     ELSEIF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
          line=__LINE__, file=__FILE__)) THEN       
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
 
@@ -178,8 +175,7 @@ CONTAINS
     ! FISOC sets the unit for Elmer's standard messaging routines to use instead of stdout
     CALL ESMF_ConfigGetAttribute(FISOC_config, ISM_stdoutFile, label='ISM_stdoutFile:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     OPEN(unit=ISM_outputUnit, file=ISM_stdoutFile, STATUS='REPLACE', ERR=101)
 !    MessageUnit = ISM_outputUnit
     InfoOutUnit = ISM_outputUnit
@@ -198,7 +194,8 @@ CONTAINS
           msg = "Elmer footprint mesh not currently supported; please define body id in FISOC config"
           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
                line=__LINE__, file=__FILE__, rc=rc)
-          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          rc = ESMF_FAILURE
+          RETURN
 !       CALL ElmerSolver_init(meshFootprint=Elmer_Mesh, ParEnvInitialised=.TRUE., &
 !            inputFileName=ISM_configFile_Elmer) 
 !       CALL Elmer2ESMF_meshFootprint(Elmer_mesh,ISM_mesh,vm,rc=rc)
@@ -220,8 +217,7 @@ CONTAINS
     
     CALL ESMF_VMBarrier(vm, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN    
 
     ! This wrapper's coupled rate fields are conventionally in m/yr on the Elmer/.sif side
     ! and m/s on the FISOC/ESMF side. Derive the fixed conversion factor once, from ESMF's
@@ -230,8 +226,7 @@ CONTAINS
     ! sendFieldDataToISM.
     Elmer_secPerYear = FISOC_secPerYearFromCalendar(rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! now Elmer is initialised we can check for timestep consistency
     IF (localpet.EQ.0) THEN
@@ -240,7 +235,8 @@ CONTAINS
                "FATAL: Elmer/FISOC timestep inconsistency"
           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
                line=__LINE__, file=__FILE__, rc=rc)
-          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          rc = ESMF_FAILURE
+          RETURN
        END IF
     END IF
 
@@ -252,14 +248,12 @@ CONTAINS
 
     CALL FISOC_populateFieldBundle(ISM_ReqVarList,ISM_ExpFB,ISM_mesh,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! get hold of list of required variables from Elmer and convert them here from elmer to esmf type.
     CALL getFieldDataFromISM(ISM_ExpFB,FISOC_config,vm,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "Initialising Elmer/Ice: first phase complete"
@@ -274,7 +268,8 @@ CONTAINS
 101 msg = "ISM failed to open stdoutFile"
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
          line=__LINE__, file=__FILE__, rc=rc)
-    CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    rc = ESMF_FAILURE
+    RETURN
 
   END SUBROUTINE FISOC_ISM_Wrapper_Init_Phase1
   
@@ -294,18 +289,15 @@ CONTAINS
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL sendFieldDataToISM(ISM_ImpFB,FISOC_config,vm,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "ISM wrapper.  Init phase 2 method."
@@ -321,8 +313,7 @@ CONTAINS
 
     CALL getFieldDataFromISM(ISM_ExpFB,FISOC_config,vm,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     rc = ESMF_SUCCESS
     
@@ -352,13 +343,11 @@ CONTAINS
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "ISM wrapper.  Run method."
@@ -369,8 +358,7 @@ CONTAINS
     ! get hold of the elmer variables for receiving inputs, and convert them here from esmf to elmer type.
     CALL sendFieldDataToISM(ISM_ImpFB,FISOC_config,vm,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
 
     WRITE (ISM_outputUnit,*) 'FISOC is about to call Elmer/Ice run method.'
@@ -382,8 +370,7 @@ CONTAINS
     ! get hold of list of required variables from Elmer and convert them here from elmer to esmf type.
     CALL getFieldDataFromISM(ISM_ExpFB,FISOC_config,vm,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     rc = ESMF_SUCCESS
 
@@ -405,13 +392,11 @@ CONTAINS
 
     CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "ISM wrapper.  Finalise method."
@@ -436,7 +421,8 @@ CONTAINS
 102 msg = "ISM failed to close stdoutFile"
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
          line=__LINE__, file=__FILE__, rc=rc)
-    CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    rc = ESMF_FAILURE
+    RETURN
 
   END SUBROUTINE FISOC_ISM_Wrapper_Finalize
 
@@ -570,8 +556,7 @@ CONTAINS
     CALL ESMF_VMGet(vm, mpiCommunicator=mpic, localPet=localPet, &
          peCount=peCount,petCount=petCount,rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Duplicate the MPI communicator not to interfere with ESMF communications.
     ! The duplicate MPI communicator can be used in any MPI call in the user
@@ -603,14 +588,14 @@ CONTAINS
 
        CALL ESMF_VMBarrier(vm, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)    
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN    
 
     IF (peCount.NE.petCount) THEN
        msg = "FATAL: expected peCount = petCount"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__, rc=rc)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     ELMER_COMM_WORLD = mpic_dup
@@ -649,21 +634,18 @@ CONTAINS
     rc = ESMF_FAILURE
 
     CALL ESMF_VMGet(vm, localPet=localPet, petCount=petCount, rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU,    &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     ! get a list of fields and their names from the ISM import field bundle
     fieldCount = 0
     CALL ESMF_FieldBundleGet(ISM_ImpFB, fieldCount=fieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     ALLOCATE(fieldList(fieldCount))
     CALL ESMF_FieldBundleGet(ISM_ImpFB, fieldList=fieldList, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     fieldLoop: DO nn = 1,fieldCount
 
@@ -671,36 +653,31 @@ CONTAINS
        ! from the field (because we can't do a redist on a field)
        CALL ESMF_FieldGet(fieldList(nn), name=fieldName, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 !       CALL ESMF_FieldGet(fieldList(nn), farrayPtr=ptr, rc=rc)
 !       IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
 !            line=__LINE__, file=__FILE__)) &
 !            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
        CALL ESMF_FieldGet(fieldList(nn), array=ESMFarr, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        ! we need to create an elmer array on the fly and then convert from the 
        ! array to the elmer variable after the redist...
        Elmerarr = ESMF_ArrayCreate(distgridElmer, ESMF_TYPEKIND_R8, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)       
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN       
        
        ! now redist the ESMF array onto the Elmer array (this is still not yet 
        ! in an Elmer variable)
        CALL ESMF_ArrayRedist(ESMFarr, Elmerarr, RH_ESMF2Elmer, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        ! ...and get a pointer to the data
        CALL ESMF_ArrayGet(Elmerarr, farrayPtr=ptr, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        CALL FISOC_ArrayRedistFromField(RH_ESMF2Elmer,fieldList(nn),distgridElmer,ptr)
 
@@ -743,7 +720,8 @@ CONTAINS
              msg = "ERROR: unknown variable: "//TRIM(ADJUSTL(fieldName))
              CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
                   line=__LINE__, file=__FILE__, rc=rc)
-             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+             rc = ESMF_FAILURE
+             RETURN
 
           END SELECT
           
@@ -784,34 +762,29 @@ CONTAINS
     rc = ESMF_FAILURE
 
     CALL ESMF_VMGet(vm, localPet=localPet, petCount=petCount, rc=rc)
-    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU,    &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     ! get a list of fields and their names from the ISM export field bundle
     fieldCount = 0
     CALL ESMF_FieldBundleGet(ISM_ExpFB, fieldCount=fieldCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     ALLOCATE(fieldList(fieldCount))
     CALL ESMF_FieldBundleGet(ISM_ExpFB, fieldList=fieldList, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     fieldLoop: DO nn = 1,fieldCount
 
        ! access the FISOC version of the current field 
        CALL ESMF_FieldGet(fieldList(nn), name=fieldName, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        CALL ESMF_FieldGet(fieldList(nn), farrayPtr=ptr, rc=rc)
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-            line=__LINE__, file=__FILE__)) &
-            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+            line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
        ! access the Elmer/Ice version of the current field
        SELECT CASE (TRIM(ADJUSTL(fieldName)))
@@ -918,7 +891,8 @@ CONTAINS
           msg = "ERROR: unknown variable: "//TRIM(ADJUSTL(fieldName))
           CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
                line=__LINE__, file=__FILE__, rc=rc)
-          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+          rc = ESMF_FAILURE
+          RETURN
           
        END SELECT
        
@@ -963,14 +937,12 @@ CONTAINS
 
     CALL ESMF_ConfigGetAttribute(FISOC_config, verbose_coupling, label='verbose_coupling:', rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! Obtain basic parallel information (pet = persistent execution thread)
     CALL ESMF_VMGet(vm, localPet=localPet, petCount=petCount, rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     ! We can access the main Elmer derived types from here.  We assume there is
     ! one mesh in this Elmer simulation.
@@ -987,8 +959,8 @@ CONTAINS
        ALLOCATE(ISM_ProjVector(3))
        ISM_ProjVector = (/0.0_dp, 0.0_dp, -1.0_dp/)   
     ELSEIF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) THEN
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+     line=__LINE__, file=__FILE__, rcToReturn=rc)) THEN
+       RETURN
     END IF
 
     ! We are only interested in the BodyID corresponding to the surface 
@@ -1088,8 +1060,7 @@ CONTAINS
          coordSys=ESMF_COORDSYS_CART,                              &
          rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
 
     IF ((verbose_coupling).AND.(localPet.EQ.0)) THEN
        msg = "Elmer mesh: creating routehandles"
@@ -1835,31 +1806,36 @@ CONTAINS
        msg = "Elmer mesh dimension not equal to 2"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
     IF (.NOT.ASSOCIATED(Elmer_mesh % Elements)) THEN
        msg = "Elmer mesh elements not associated"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
     IF (.NOT.ASSOCIATED(Elmer_mesh % Nodes)) THEN
        msg = "Elmer mesh nodes not associated"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
     IF (SIZE(Elmer_mesh % Elements).NE.Elmer_mesh % NumberOfBulkElements + Elmer_mesh % NumberOfBoundaryElements) THEN
        msg = "Elmer mesh number of elements inconsistency"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
     IF (SIZE(Elmer_mesh % Nodes % x) .NE. Elmer_mesh % Nodes % NumberOfNodes) THEN
        msg = "Elmer mesh number of nodes inconsistency"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
 
@@ -1903,7 +1879,8 @@ CONTAINS
        msg = "Elmer mesh total number of viable elements inconsistency"
        CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
             line=__LINE__, file=__FILE__)
-       CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+       rc = ESMF_FAILURE
+       RETURN
     END IF
 
     nodeIds        = (/(ii, ii=1, EI_numNodes, 1)/)
@@ -1927,8 +1904,7 @@ CONTAINS
          coordSys=ESMF_COORDSYS_CART,                         &
          rc=rc)
     IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
-         line=__LINE__, file=__FILE__)) &
-         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+         line=__LINE__, file=__FILE__, rcToReturn=rc)) RETURN
     
     IF (ALLOCATED(ESMF_elementTypeList)) DEALLOCATE(ESMF_elementTypeList)
     IF (ALLOCATED(elementIDlist)) DEALLOCATE(elementIDlist)

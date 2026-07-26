@@ -30,7 +30,8 @@ CONTAINS
     msg = "ERROR: Dummy subroutine called probably due to ISM_gridType error"
     CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_ERROR, &
          line=__LINE__, file=__FILE__, rc=rc)
-    CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    rc = ESMF_FAILURE
+    RETURN
 
   END SUBROUTINE FISOC_ISM_Wrapper_Init_Phase1_grid
 
