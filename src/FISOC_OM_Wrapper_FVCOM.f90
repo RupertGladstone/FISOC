@@ -721,10 +721,12 @@ CONTAINS
             ISF_DSDT(ii) = ptr(ii)
           END DO
           
-        CASE ('ISM_SG_outflow')
+#ifdef SG_OUTFLOW
+       CASE ('ISM_SG_outflow')
           DO ii = 1,SIZE(ptr)
             subrunoff(ii) = ptr(ii)
           END DO
+#endif
           
         CASE ('ISM_thick','ISM_z_l0','ISM_z_l0_previous','ISM_z_lts','ISM_z_lts_previous')
           msg = "WARNING: ignored variable: "//TRIM(ADJUSTL(fieldName))

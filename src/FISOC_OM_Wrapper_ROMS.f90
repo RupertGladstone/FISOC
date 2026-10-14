@@ -311,6 +311,7 @@ CONTAINS
     INTEGER                    :: OM_dt_sec
     REAL(ESMF_KIND_R8)         :: OM_dt_sec_float
     TYPE(ESMF_grid)            :: OM_grid
+    CHARACTER(len=ESMF_MAXSTR) :: label, listlabel
 
     rc_local = ESMF_FAILURE
     
@@ -334,6 +335,19 @@ CONTAINS
        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
             line=__LINE__, file=__FILE__)) &
             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    END IF
+
+    ! if the subglacial outflow is passed to the ocean, we need to convert the 2D field to
+    ! lists for the ROMS SOURCeS_T type.
+    label = "ISM_SG_outflow"
+    listLabel = "ISM2OM_vars"
+    IF(FISOC_ConfigStringListContains(FISOC_config,label,listLabel,rc=rc)) THEN
+       IF (PRESENT(OM_ImpFB)) THEN       
+          CALL PopulateOutflowSources(OM_ImpFB,vm,rc)
+          IF (localPet.EQ.0) THEN
+             WRITE (OM_outputUnit,*) 'FISOC has just updated outflow mask.'
+          END IF
+       END IF
     END IF
 
     CALL FISOC_ConfigDerivedAttribute(FISOC_config, OM_dt_sec, label='OM_dt_sec:', rc=rc)
@@ -360,7 +374,20 @@ CONTAINS
     IF (OM_CONTROL_WD) THEN
        CALL FISOC_OM_WETDRY(vm,rc)
        IF (localPet.EQ.0) THEN
-          WRITE (OM_outputUnit,*) 'FISOC has just called ROMS run method.'
+          WRITE (OM_outputUnit,*) 'FISOC has just called ROMS wetdry update.'
+       END IF
+    END IF
+
+    ! if the subglacial outflow is passed to the ocean, we need to set the mask here before
+    ! regridding.
+    label = "ISM_SG_outflow"
+    listLabel = "ISM2OM_vars"
+    IF(FISOC_ConfigStringListContains(FISOC_config,label,listLabel,rc=rc)) THEN
+       IF (PRESENT(OM_ImpFB)) THEN       
+          CALL SetOutflowMask(OM_ImpFB,vm,rc)
+          IF (localPet.EQ.0) THEN
+             WRITE (OM_outputUnit,*) 'FISOC has just updated outflow mask.'
+          END IF
        END IF
     END IF
     
@@ -477,6 +504,205 @@ CONTAINS
     CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
 
   END SUBROUTINE FISOC_OM_Wrapper_Finalize
+
+
+  !--------------------------------------------------------------------------------------
+  SUBROUTINE SetOutflowMask(OM_ImpFB,vm,rc)
+
+    USE mod_param, ONLY       : BOUNDS
+    USE mod_grid , ONLY       : GRID
+
+    TYPE(ESMF_fieldBundle),INTENT(INOUT)  :: OM_ImpFB
+    INTEGER,INTENT(OUT),OPTIONAL          :: rc
+    TYPE(ESMF_VM),INTENT(IN)              :: vm
+
+    INTEGER        :: IstrR, IendR, JstrR, JendR ! tile start and end rho coords
+    INTEGER                               :: localPet, ng, fieldCount, ii, jj, nn
+    REAL(ESMF_KIND_R8),POINTER            :: ptr(:,:)
+    TYPE(ESMF_Field),ALLOCATABLE          :: fieldList(:)
+    CHARACTER(len=ESMF_MAXSTR)            :: fieldName
+    
+    rc = ESMF_FAILURE
+
+    ng = 1
+    
+    CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU,    &
+         line=__LINE__, file=__FILE__)) &
+         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+        
+    ! get the tile position from the OM (a tile is a rectangular domain decomposition element)
+    IstrR=BOUNDS(1)%IstrR(localPet)
+    IendR=BOUNDS(1)%IendR(localPet)
+    JstrR=BOUNDS(1)%JstrR(localPet)
+    JendR=BOUNDS(1)%JendR(localPet)
+
+    ! get a list of fields and their names from the OM export field bundle
+    fieldCount = 0
+    CALL ESMF_FieldBundleGet(OM_ImpFB, fieldCount=fieldCount, rc=rc)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__)) &
+         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    ALLOCATE(fieldList(fieldCount))
+    CALL ESMF_FieldBundleGet(OM_ImpFB, fieldList=fieldList, rc=rc)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__)) &
+         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+
+    fieldLoop: DO nn = 1,fieldCount
+      CALL ESMF_FieldGet(fieldList(nn), name=fieldName, rc=rc)
+      IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+           line=__LINE__, file=__FILE__)) &
+           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+
+      SELECT CASE (TRIM(ADJUSTL(fieldName)))
+
+      CASE ('ISM_SG_outflow')
+        CALL ESMF_FieldGet(fieldList(nn), farrayPtr=ptr, rc=rc)
+        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+             line=__LINE__, file=__FILE__)) &
+             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)        
+        ptr = 0.0
+        
+        DO jj = JstrR, JendR
+           DO ii = IstrR, IendR
+              ptr(ii,jj) = GRID(ng)%rmask_wet(ii,jj) - 1
+              ! rmask_wet has 0 for dry; 1 for wet
+              ! By subtracting 1 we have -1 for dry and zero for wet
+           END DO
+        END DO
+                
+      END SELECT
+    END DO fieldLoop
+
+    IF (ASSOCIATED(ptr)) THEN
+       NULLIFY(ptr)
+    END IF
+
+    rc = ESMF_SUCCESS
+
+    
+  END SUBROUTINE SetOutflowMask
+
+  
+
+  !--------------------------------------------------------------------------------------
+  SUBROUTINE PopulateOutflowSources(OM_ImpFB,vm,rc)
+
+    USE mod_sources, ONLY     : SOURCES, allocate_sources, deallocate_sources, Nsrc
+    USE mod_param, ONLY       : BOUNDS, Lm, Mm, N, NT, NGrids
+
+    TYPE(ESMF_fieldBundle),INTENT(INOUT)  :: OM_ImpFB
+    INTEGER,INTENT(OUT),OPTIONAL          :: rc
+    TYPE(ESMF_VM),INTENT(IN)              :: vm
+
+!    INTEGER,ALLOCATABLE            :: Nsrc(:)
+    INTEGER                        :: listLen, ng, fieldCount, localPet, ii, jj, tt
+    INTEGER                        :: IstrR, IendR, JstrR, JendR, is, nn, counter
+    TYPE(ESMF_Field),ALLOCATABLE   :: fieldList(:)
+    CHARACTER(len=ESMF_MAXSTR)     :: fieldName
+    LOGICAL,ALLOCATABLE            :: mask(:,:)
+    REAL(ESMF_KIND_R8),POINTER     :: ptr(:,:)
+
+    ng = 1
+    CALL DEALLOCATE_SOURCES(ng) 
+
+    CALL ESMF_VMGet(vm, localPet=localPet, rc=rc)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU,    &
+         line=__LINE__, file=__FILE__)) &
+         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    
+    ! get the tile position from the OM (a tile is a rectangular domain decomposition element)
+    IstrR=BOUNDS(1)%IstrR(localPet)
+    IendR=BOUNDS(1)%IendR(localPet)
+    JstrR=BOUNDS(1)%JstrR(localPet)
+    JendR=BOUNDS(1)%JendR(localPet)
+
+    ! get a list of fields and their names from the OM export field bundle
+    fieldCount = 0
+    CALL ESMF_FieldBundleGet(OM_ImpFB, fieldCount=fieldCount, rc=rc)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__)) &
+         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+    ALLOCATE(fieldList(fieldCount))
+    CALL ESMF_FieldBundleGet(OM_ImpFB, fieldList=fieldList, rc=rc)
+    IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+         line=__LINE__, file=__FILE__)) &
+         CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+
+    ! Loop over the fields to find the one we want (outflow)
+    fieldLoop: DO nn = 1,fieldCount
+      CALL ESMF_FieldGet(fieldList(nn), name=fieldName, rc=rc)
+      IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+           line=__LINE__, file=__FILE__)) &
+           CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
+
+      SELECT CASE (TRIM(ADJUSTL(fieldName)))
+      CASE ('ISM_SG_outflow')
+
+        CALL ESMF_FieldGet(fieldList(nn), farrayPtr=ptr, rc=rc)
+        IF (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, &
+             line=__LINE__, file=__FILE__)) &
+             CALL ESMF_Finalize(endflag=ESMF_END_ABORT)        
+
+        ALLOCATE(mask(IstrR:IendR,JstrR:JendR))
+
+!        ptr = 0.0
+!        ALLOCATE(mask(IendR-IstrR+1,JendR-JstrR+1))
+        
+        ! the number of sources is the number of rho points with non-zero outflow
+        mask     = ptr.GT.0.0    
+        listLen  = COUNT(mask)
+        IF (.NOT.ALLOCATED(Nsrc)) THEN
+           ALLOCATE ( Nsrc(ng) )
+        END IF
+        Nsrc(ng) = listLen
+        
+        CALL allocate_sources(ng) ! ROMS internal routine
+
+        counter = 0
+        DO jj = JstrR, JendR
+          DO ii = IstrR, IendR
+            IF (mask(ii,jj)) THEN
+              counter = counter + 1
+              SOURCES(ng)%TsrcG(counter,:,:,1) = 0.0
+              PRINT*,"need ice draft to adjust temperature; need in situ freezing converted to potential temperature"
+              SOURCES(ng)%TsrcG(counter,:,:,2) = 0.0
+              IF (NT(ng).GT.2) THEN
+                 DO tt = 3,NT(ng)
+                    SOURCES(ng)%TsrcG(counter,:,:,tt) = 1.0              
+                 END DO
+              END IF
+              SOURCES(ng)%Dsrc(counter)    = 2.0  ! direction (2 means vertical; positive for source)
+              SOURCES(ng)%QbarG(counter,:) = ptr(ii,jj) ! vertically integrated mass transport
+              SOURCES(ng)%Qshape(counter,N(ng))   = 0.4 ! vertical weights for mass transport
+              SOURCES(ng)%Qshape(counter,N(ng)-1) = 0.3 ! " 
+              SOURCES(ng)%Qshape(counter,N(ng)-2) = 0.2 ! "
+              SOURCES(ng)%Qshape(counter,N(ng)-3) = 0.1 ! "
+              SOURCES(ng)%Xsrc(counter)    = REAL(ii)
+              SOURCES(ng)%Ysrc(counter)    = REAL(jj)
+              SOURCES(ng)%Isrc(counter)    = ii
+              SOURCES(ng)%Jsrc(counter)    = jj
+!              SOURCES(ng)%Isrc(counter) = MAX(1,MIN(NINT(SOURCES(ng)%Xsrc(counter)),Lm(ng)+1))
+!              SOURCES(ng)%Jsrc(counter) = MAX(1,MIN(NINT(SOURCES(ng)%Ysrc(counter)),Mm(ng)+1))
+            END IF
+          END DO
+        END DO
+
+!        DO is=1,Nsrc(ng)
+!        END DO
+        
+      END SELECT
+
+    END DO fieldLoop
+
+    IF (ALLOCATED(mask)) DEALLOCATE(mask)
+    IF (ALLOCATED(fieldList)) DEALLOCATE(fieldList)
+        
+    PRINT*, "length check", counter, listLen, Nsrc(ng)
+
+          
+  END SUBROUTINE PopulateOutflowSources
 
 
 #ifdef ROMS_MASKING
@@ -673,7 +899,7 @@ CONTAINS
     USE mod_grid,     ONLY : GRID
     USE mod_ocean,    ONLY : OCEAN
     USE mod_coupling, ONLY : COUPLING
-    USE mod_param, only : NtileI, NtileJ, BOUNDS, Lm, Mm, Ngrids
+    USE mod_param,    ONLY : NtileI, NtileJ, BOUNDS, Lm, Mm, Ngrids
 
     TYPE(ESMF_VM),INTENT(IN)                 :: vm
     INTEGER,INTENT(OUT),OPTIONAL             :: rc
@@ -692,6 +918,11 @@ CONTAINS
          CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
 
 !         &                  OCEAN(ng) % zeta(:,:,kstp),                     &
+
+!PRINT*, "I'm sorry Dave, I just can't do that"
+!PRINT*, "Dave1: ", kstp, zeta_shape(1:2)
+!PRINT*, "Dave2: ", SHAPE( RESHAPE(OCEAN(ng) % zeta(:,:,kstp), zeta_shape(1:2)) )
+!PRINT*, "Dave3: ", SHAPE( GRID(ng) % rmask )
 
     CALL wetdry_tile (ng, localPet,                                         &
          & BOUNDS(ng)%LBi(localPet), BOUNDS(ng)%UBi(localPet),              &
@@ -713,7 +944,13 @@ CONTAINS
          &                  GRID(ng) % vmask_wet,   GRID(ng) % vmask_full)
 
     rc = ESMF_SUCCESS
-
+    
+    IF ( (BOUNDS(ng)%Istr(localPet)-3.LE.20) .AND. (20.LE.BOUNDS(ng)%Iend(localPet)+3) ) THEN
+       IF ( (BOUNDS(ng)%Jstr(localPet)-3.LE.140) .AND. (140.LE.BOUNDS(ng)%Jend(localPet)+3) ) THEN
+          Print*," called Dave: ",    GRID(ng) % rmask_wet(20,140)
+       END IF
+    END IF
+    
   END SUBROUTINE FISOC_OM_WETDRY
     
   
@@ -1003,7 +1240,6 @@ CONTAINS
        SELECT CASE (TRIM(ADJUSTL(fieldName)))
          
        CASE ('OM_bmb')
-
          DO jj = JstrR, JendR
            DO ii = IstrR, IendR
 # if defined(ROMS_AVERAGES)
@@ -1017,7 +1253,6 @@ CONTAINS
 # endif
            END DO
          END DO
-!         CALL cp2bdry(ptr,JstrR,JendR,IstrR,IendR)
          
        CASE ('OM_temperature_l0')
          DO jj = JstrR, JendR
@@ -1233,8 +1468,15 @@ CONTAINS
                 line=__LINE__, file=__FILE__, rc=rc)          
            CALL ESMF_Finalize(endflag=ESMF_END_ABORT)
 # endif
-             
-         CASE('ISM_temperature_l0', 'ISM_temperature_l1', 'ISM_z_l1', 'ISM_velocity_l0', 'ISM_z_l0_previous', 'ISM_dTdz_l0','ISM_GL_flux')
+
+         CASE('ISM_SG_outflow')
+           DO jj = JstrR, JendR
+             DO ii = IstrR, IendR
+               ICESHELFVAR(1) % sovf(ii,jj) = ptr(ii,jj)
+             END DO
+           END DO           
+           
+         CASE('ISM_temperature_l0', 'ISM_temperature_l1', 'ISM_z_l1', 'ISM_velocity_l0', 'ISM_z_l0_previous', 'ISM_dTdz_l0')
            msg = "WARNING: ignored variable: "//TRIM(ADJUSTL(fieldName))
            CALL ESMF_LogWrite(msg, logmsgFlag=ESMF_LOGMSG_WARNING, &
                 line=__LINE__, file=__FILE__, rc=rc)          
