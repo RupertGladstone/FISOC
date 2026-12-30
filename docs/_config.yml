@@ -1,0 +1,46 @@
+# Settings for the FISOC website (GitHub Pages, built from this folder)
+title: FISOC
+description: >-
+  Framework for Ice Sheet - Ocean Coupling: news and projects related to
+  coupled ice sheet - ocean modelling with FISOC.
+url: https://rupertgladstone.github.io
+baseurl: /FISOC
+
+theme: minima
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+
+# Pages in the top menu, in order
+header_pages:
+  - about.md
+  - projects.md
+  - publications.md
+
+show_excerpts: true          # show a short summary of each article on the home page
+minima:
+  date_format: "%-d %B %Y"
+permalink: /news/:year/:title/
+github_username: RupertGladstone
+
+# Each file in _projects gets its own page, listed on the Projects page
+collections:
+  projects:
+    output: true
+    permalink: /projects/:name/
+
+# Any file in _posts is an article
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
+  - scope:
+      path: ""
+      type: projects
+    values:
+      layout: page
+
+exclude:
+  - README.md

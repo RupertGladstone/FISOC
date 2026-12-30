@@ -1,0 +1,6 @@
+# The top-level .gitignore excludes PDFs and AVIs; allow them on the website
+!*.pdf
+!*.avi
+_site/
+.jekyll-cache/
+.sass-cache/
