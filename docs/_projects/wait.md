@@ -1,6 +1,6 @@
 ---
 title: "West Antarctic Instability Thresholds (WAIT)"
-order: 1
+order: 2
 summary: >-
   How close are Pine Island and Thwaites glaciers to irreversible retreat? WAIT
   uses FISOC to couple ice sheet and ocean models, to study the feedbacks that
@@ -22,6 +22,10 @@ feedbacks could speed up ice loss and sea level rise:
 model ROMS. The coupled simulations will be used to study how these feedbacks
 interact and to estimate when tipping points could be reached. They will run on
 the LUMI supercomputer.
+
+WAIT also intends to contribute coupled Elmer/Ice–ROMS simulations, run through
+FISOC, to [MISOMIP2](https://misomip.github.io/misomip2/), the second stage of the
+Marine Ice Sheet–Ocean Model Intercomparison Project.
 
 **Who:** University of Lapland (John Moore, project lead; Rupert Gladstone) and
 University of Helsinki (Petteri Uotila), with CSC – IT Center for Science

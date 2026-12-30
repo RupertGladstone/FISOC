@@ -1,6 +1,6 @@
 ---
 title: "Arête Glacier Initiative: Fimbul grounding zone modelling"
-order: 2
+order: 3
 summary: >-
   Modelling how meltwater beneath the ice, ice bending and ocean tides act together
   where the Jutulstraumen ice stream meets the Fimbul Ice Shelf. It paves the way
