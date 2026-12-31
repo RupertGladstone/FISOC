@@ -1,0 +1,37 @@
+---
+# The dashes are needed so that Jekyll processes this file
+---
+
+@import "minima";
+
+// Full-page background photo, which stays still while the page scrolls.
+// To change it, replace images/iceberg.jpg or edit the file name here.
+html { background: #2b2a5c; }
+body { background: transparent; }
+body::before {
+  content: "";
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: -1;
+  background: url("images/iceberg.jpg") 45% 50% / cover no-repeat;
+}
+
+.site-header,
+.site-footer { background: rgba(255, 255, 255, 0.88); }
+.site-header { border-top: 0; }
+
+// Space above the text, so the photo can be seen
+.page-content { padding: 18vh 15px 50px; }
+
+// The text panel. The last number is its opacity: 0 is clear, 1 is solid white.
+.page-content > .wrapper {
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 6px;
+  padding-top: 30px;
+  padding-bottom: 30px;
+}
+
+// Darker links and dates, to stay readable where the photo shows through
+.page-content a,
+.page-content a:visited { color: #0b3d91; }
+.page-content .post-meta { color: #333; }

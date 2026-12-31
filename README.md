@@ -3,6 +3,9 @@ FISOC
 
 Framework for Ice Sheet Ocean Coupling.
 
+News, projects and publications are on the FISOC website: \
+https://rupertgladstone.github.io/FISOC/
+
 The FISOC manual has been removed from this FISOC repository and can now be found on Overleaf: \
 https://www.overleaf.com/read/tzdxwkvkkrmm
 
