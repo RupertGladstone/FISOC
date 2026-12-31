@@ -20,9 +20,8 @@ body::before {
 .site-footer { background: rgba(255, 255, 255, 0.88); }
 .site-header { border-top: 0; }
 
-// Space above the text, so the photo can be seen (more on the home page)
+// Space above the text, so the photo can be seen
 .page-content { padding: 18vh 15px 50px; }
-.page-content:has(.home) { padding-top: 48vh; }
 
 // The text panel. The last number is its opacity: 0 is clear, 1 is solid white.
 .page-content > .wrapper {
